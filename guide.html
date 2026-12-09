@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FP-10 tools guide</title>
+<meta name="claude:search" content="Guide to two piano tools that use MIDI to measure how hard and how evenly you strike: a velocity meter and a play-along page with sheet music. Explains how to connect the piano, what the colours, bars and zones mean, how fingers and dynamics are determined, which settings exist and what the tools cannot do. Like a user manual or README.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm manual, clear, for someone about to practise on their own
+   IDEA: the booklet that comes with an instrument: one large diagram of the screen, then short chapters
+   PICTURE: a drawn keyboard with bars, green target zone and dynamics box, labelled
+   COLOUR and TYPE: ivory and ebony, piano-felt red, green for good; Inter Tight headings
+   LAYOUT: title, full-width diagram, row of section links, then chapters in one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f11);--ink:light-dark(#16161a,#f1f0ec);--mut:light-dark(#5e5e67,#a3a2a8);--line:light-dark(#e1e0e5,#2a2a30);--panel:light-dark(#f4f4f6,#18181c);--felt:light-dark(#c4122f,#ff5566);--ok:light-dark(#1d7a4e,#5fd39a);--ivory:light-dark(#ffffff,#ecebe6);--ebony:light-dark(#1a1a1d,#050506);--exp:#f2c94c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(30px,4.4vw,46px);margin:0 0 10px}
+h2{font-size:26px;margin:0 0 12px}
+h3{font-size:18px;margin:22px 0 6px}
+.band{padding:clamp(24px,3.4vw,52px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+.lead{font-size:18px;max-width:66ch;margin:0}
+.fig{position:relative;height:clamp(260px,36vw,380px);margin-top:22px;background:var(--panel);border-radius:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:6px 18px;white-space:nowrap;padding:12px max(5vw,16px);border-block:1px solid var(--line);font-size:15px}
+nav a{color:var(--ink);text-decoration:none;padding:10px 0;flex:none}nav a:hover{color:var(--felt)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2;justify-content:center}}
+html{scroll-padding-top:72px}
+section{border-bottom:1px solid var(--line)}
+p,li{max-width:68ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:10px;padding:18px 20px}
+.card h3{margin-top:0}
+.card a{color:var(--felt);font-weight:600}
+ol li,ul li{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.small{font-size:14px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>See how hard and how evenly you strike</h1>
+  <p class="lead">Two pages that read the MIDI from your digital piano, made for the Roland FP-10. Per key and per finger they show how hard you strike, whether your chords sound together and whether you play the right notes from the sheet music. Everything runs in your browser, so there is nothing to install.</p>
+  <p class="lead" style="margin-top:12px"><a href="index.html" style="color:var(--felt);font-weight:600">Open the play-along page</a> · <a href="velocity-meter.html" style="color:var(--felt);font-weight:600">Open the velocity meter</a></p>
+  <div class="fig"><svg id="pic" role="img" aria-label="Diagram of the keyboard with velocity bars, green target zone and dynamics box"></svg></div>
+</div></header>
+<nav class="scroll" aria-label="Chapters">
+  <a href="#start">Getting started</a><a href="#tools">The two pages</a><a href="#screen">Reading the screen</a><a href="#fingers">Fingers</a><a href="#dynamics">Dynamics</a><a href="#overview">Overview</a><a href="#settings">Settings</a><a href="#limits">What it cannot do</a>
+</nav>
+
+<section class="band" id="start"><div class="wrap">
+  <h2>Getting started</h2>
+  <ol>
+    <li>Connect the piano to your computer with a USB cable and switch it on. On the FP-10 that is the square USB-B port labelled "Computer" (a printer-style cable), not the flat USB-A port for updates.</li>
+    <li>Open this website in <b>Chrome</b> or <b>Edge</b>.</li>
+    <li>When the browser asks for access to MIDI devices, click Allow. The top right then shows "Connected: FP-10" with a green dot.</li>
+    <li>Always use the same Key Touch setting on the piano (Medium, for example). With another setting the same touch gives a different velocity, and your measurements are no longer comparable.</li>
+  </ol>
+  <p class="small">Safari, Firefox and iPhone do not support Web MIDI, so use Chrome or Edge on a computer. Without a piano you can test with the demo button or your computer keyboard.</p>
+</div></section>
+
+<section class="band" id="tools"><div class="wrap">
+  <h2>The two pages</h2>
+  <div class="two">
+    <div class="card"><h3>Velocity meter</h3><p>For free playing. Play a chord and see the velocity of every key, the spread between your loudest and softest note, and how many milliseconds there are between the first and the last note. You get the chord name and a history with a chart, and you can copy everything as CSV.</p><p><a href="velocity-meter.html">Open the velocity meter</a></p></div>
+    <div class="card"><h3>Play along with sheet music</h3><p>Drop a MusicXML file on the sheet. The page waits until you play the right notes, and uses the fingering to know which finger strikes which key. You get a pinky warning, the dynamics from the score and an overview per bar.</p><p><a href="index.html">Open the play-along page</a></p></div>
+  </div>
+  <h3>Piano look</h3>
+  <p>Both pages have a <b>Piano</b> menu that changes how the on-screen keyboard looks: the FP-10, the FP-30X, FP-60X and FP-90X in black or white, an HP704 in dark rosewood, or an LX708 in polished ebony or white. It only changes the drawing, not the measurements. Your browser remembers the choice.</p>
+</div></section>
+
+<section class="band" id="screen"><div class="wrap">
+  <h2>Reading the screen</h2>
+  <table class="stack"><thead><tr><th>What you see</th><th>Meaning</th></tr></thead><tbody>
+    <tr><td><span class="sw" style="background:var(--exp)"></span>Yellow key with a number</td><td>Play this note now. The number is the finger (1 = thumb, 5 = pinky).</td></tr>
+    <tr><td><span class="sw" style="background:var(--ok)"></span>Green bar</td><td>The velocity of that key (0 to 127). It falls inside your target zone.</td></tr>
+    <tr><td><span class="sw" style="background:var(--felt)"></span>Red bar</td><td>Outside the target zone. By default this only applies to the pinky, but you can switch it on for all fingers.</td></tr>
+    <tr><td><span class="sw" style="background:var(--ok);opacity:.3"></span>Green band</td><td>Your target zone per hand: the mean of your other fingers, plus or minus the margin. The dashed line is the mean.</td></tr>
+    <tr><td><span class="sw" style="border:1.5px dashed var(--ink)"></span>Dashed box with "mf"</td><td>The mean of each hand should fall inside this box. It comes from the dynamics marking in the score.</td></tr>
+    <tr><td>Green or red note in the sheet music</td><td>Played correctly, or played correctly but with a velocity outside the margin.</td></tr>
+    <tr><td>Red banner above the keyboard</td><td>A warning about the step you just played: pinky too soft or too loud, not together, or dynamics missed.</td></tr>
+    <tr><td>Key flashes red</td><td>A wrong note. It counts as a mistake.</td></tr>
+  </tbody></table>
+</div></section>
+
+<section class="band" id="fingers"><div class="wrap">
+  <h2>How it knows which finger it is</h2>
+  <p>MIDI only sends which key you press and how hard, not which finger you use. The play-along page therefore links every note to the fingering in the MusicXML. Staff 1 counts as your right hand and staff 2 as your left hand. So the page assumes you follow the fingering in the score.</p>
+  <p>If there is no fingering, it guesses. In the right hand the highest note of a chord is the pinky and the lowest the thumb; in the left hand it is the other way round. Guessed fingers are shown in italics. You can add fingerings in MuseScore: select a note and pick a fingering from the Palette, then export via File, Export, MusicXML.</p>
+  <h3>When do you get a pinky warning?</h3>
+  <p>In a chord the page compares your pinky with the mean of the other fingers of the same hand. For single notes it compares with your last notes in that hand. If the difference is larger than the margin (15 by default), the bar turns red and you get a message such as "Right pinky (G4) is 31 too soft".</p>
+  <h3>Together or not</h3>
+  <p>Notes that arrive within the chord window (40 ms by default) count as simultaneous, in any order. If a note comes later you get a "not together" message, but that never counts as a mistake. USB-MIDI itself has about 1 ms of jitter, so differences below 3 ms are noise.</p>
+</div></section>
+
+<section class="band" id="dynamics"><div class="wrap">
+  <h2>Dynamics</h2>
+  <p>When the score contains pp, p, mp, mf, f or ff, that marking applies to the notes after it until a new one appears. The mean of each hand should fall within the dynamics margin around the target value. Crescendo and diminuendo hairpins are not used yet.</p>
+  <table><thead><tr><th>Marking</th><th>Target (velocity)</th><th>Meaning</th></tr></thead><tbody>
+    <tr><td><i>ppp</i></td><td class="n">20</td><td>as soft as possible</td></tr>
+    <tr><td><i>pp</i></td><td class="n">32</td><td>very soft</td></tr>
+    <tr><td><i>p</i></td><td class="n">45</td><td>soft</td></tr>
+    <tr><td><i>mp</i></td><td class="n">60</td><td>moderately soft</td></tr>
+    <tr><td><i>mf</i></td><td class="n">75</td><td>moderately loud</td></tr>
+    <tr><td><i>f</i></td><td class="n">90</td><td>loud</td></tr>
+    <tr><td><i>ff</i></td><td class="n">105</td><td>very loud</td></tr>
+    <tr><td><i>fff</i></td><td class="n">118</td><td>as loud as possible</td></tr>
+  </tbody></table>
+  <p class="small">These values are a first estimate. Change them under "How it works" on the play-along page; your browser remembers them. To tune them, play a few chords that feel like mf to you, look at your mean velocity and enter it.</p>
+</div></section>
+
+<section class="band" id="overview"><div class="wrap">
+  <h2>Overview after playing</h2>
+  <p>At the end of the piece you get, per bar:</p>
+  <ul>
+    <li>the chords in that bar,</li>
+    <li>the number of wrong notes, pinky warnings, times not together and dynamics missed,</li>
+    <li>the mean timing spread within chords.</li>
+  </ul>
+  <p>The bars in the sheet music are shaded too: the redder, the more work. At the top you see the three bars most worth practising. "Practise from here" jumps to that bar and starts counting again. The "Velocity per finger" table shows your mean per finger for both hands. With "Copy notes as CSV" you can analyse every note in Python or Excel.</p>
+</div></section>
+
+<section class="band" id="settings"><div class="wrap">
+  <h2>Settings</h2>
+  <table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+    <tr><td>Margin</td><td class="n">15</td><td>How much velocity a finger may differ from the rest of its hand.</td></tr>
+    <tr><td>Chord window</td><td class="n">40 ms</td><td>Notes within this window count as together.</td></tr>
+    <tr><td>Dynamics margin</td><td class="n">15</td><td>How much the mean of a hand may differ from the dynamics target.</td></tr>
+    <tr><td>Warn for</td><td class="n">pinky only</td><td>Whether you get messages for your pinky only or for all fingers.</td></tr>
+    <tr><td>Range</td><td class="n">depends on screen</td><td>Which part of the keyboard you see.</td></tr>
+    <tr><td>Piano</td><td class="n">FP-10</td><td>How the on-screen keyboard looks.</td></tr>
+  </tbody></table>
+  <h3>Playing without a piano</h3>
+  <p>The keys Z S X D C V G B H N J M play C3 to B3, and Q 2 W 3 E R 5 T 6 Y 7 U I play C4 to C5. "Play step (demo)" plays the current step with a random velocity, sometimes with a weak pinky.</p>
+</div></section>
+
+<section class="band" id="limits" style="border:0"><div class="wrap">
+  <h2>What it cannot do</h2>
+  <ul>
+    <li><b>Rhythm and tempo</b> are not checked. You can play as slowly as you like.</li>
+    <li><b>Which finger you really use</b> is invisible to MIDI. The page follows the fingering in the score.</li>
+    <li><b>Pedal</b> is ignored.</li>
+    <li><b>Repeats</b> are followed as the sheet music writes them out. With complex jumps (D.S., coda) the cursor may go astray.</li>
+    <li><b>Sheet music as PDF or photo</b> does not work. You need MusicXML, for example from MuseScore.com or as an export from MuseScore.</li>
+    <li><b>Saving</b> only happens in your browser. Keep measurements with the CSV button.</li>
+  </ul>
+  <p class="small">Not affiliated with or endorsed by Roland. Model names are only used to describe the keyboard looks.</p>
+</div></section>
+
+<script>
+{
+const s=document.getElementById('pic');
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const nW=Math.max(14,Math.min(22,Math.round(W/44))),ww=W/nW,kh=Math.min(H*.36,ww*5),ky=H-kh-8,bh=ky-56;
+  const yv=v=>ky-4-bh*v/127;const lab=W>520;
+  let o='';
+  // target zone and dynamics box
+  const r=80,m=15,x0=ww*(nW/2-3.5),x1=ww*(nW/2+3.5);
+  o+=`<rect x="${x0}" y="${yv(r+m)}" width="${x1-x0}" height="${yv(r-m)-yv(r+m)}" style="fill:var(--ok)" fill-opacity=".16"/><line x1="${x0}" x2="${x1}" y1="${yv(r)}" y2="${yv(r)}" stroke="var(--ok)" stroke-dasharray="5 3"/>`;
+  o+=`<rect x="${x0-ww*.4}" y="${yv(90)}" width="${x1-x0+ww*.8}" height="${yv(60)-yv(90)}" fill="none" stroke="var(--ink)" stroke-dasharray="3 3" stroke-opacity=".6"/><text x="${x1+ww*.4-4}" y="${yv(90)-6}" font-size="14" font-style="italic" font-weight="700" text-anchor="end" style="fill:var(--ink)">mf</text>`;
+  for(let i=0;i<nW;i++){const hit=[nW/2-3,nW/2-1,nW/2+1,nW/2+3].map(Math.floor).includes(i),want=Math.floor(nW/2+5)===i;
+    o+=`<rect x="${i*ww+.5}" y="${ky}" width="${ww-1}" height="${kh}" rx="2" style="fill:${hit?'var(--ok)':want?'var(--exp)':'var(--ivory)'};stroke:var(--line)"/>`;
+    if(want)o+=`<text x="${i*ww+ww/2}" y="${ky+kh-8}" font-size="13" font-weight="700" text-anchor="middle" fill="#111">3</text>`}
+  for(let i=0;i<nW-1;i++){if([2,6].includes(i%7))continue;o+=`<rect x="${(i+1)*ww-ww*.3}" y="${ky}" width="${ww*.6}" height="${kh*.62}" rx="2" style="fill:var(--ebony)"/>`}
+  const bars=[[Math.floor(nW/2-3),84,0],[Math.floor(nW/2-1),78,0],[Math.floor(nW/2+1),82,0],[Math.floor(nW/2+3),52,1]];
+  for(const [i,v,bad] of bars){const cx=i*ww+ww/2,h=bh*v/127;o+=`<rect x="${cx-ww*.31}" y="${ky-4-h}" width="${ww*.62}" height="${h}" rx="2" style="fill:${bad?'var(--felt)':'var(--ok)'}"/><text x="${cx}" y="${ky-8-h}" font-size="13" font-weight="600" text-anchor="middle" style="fill:var(--ink)">${v}</text>`}
+  if(lab){
+    o+=`<text x="${x0-ww*.6}" y="${yv(r)+4}" font-size="13" text-anchor="end" style="fill:var(--ok)">target zone (mean ± margin)</text>`;
+    const pc=Math.floor(nW/2+3)*ww+ww/2;
+    o+=`<text x="${pc+ww*.6}" y="${yv(52)+4}" font-size="13" style="fill:var(--felt)">pinky too soft</text>`;
+    o+=`<text x="${pc+ww*2.6}" y="${ky-10}" font-size="13" style="fill:var(--mut)">yellow: next note</text>`;
+  }
+  s.innerHTML=o};
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
+</body>
+</html>

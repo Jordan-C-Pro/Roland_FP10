@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FP-10 meespelen</title>
-<meta name="claude:search" content="Een oefenpagina voor piano via MIDI met akkoordnamen, dynamiekdoelen en een overzicht per maat na het spelen: sleep bladmuziek (MusicXML) erin, speel mee op een digitale piano en de pagina wacht tot je de juiste noten speelt. Goede noten kleuren groen, foute rood, en via de vingerzetting in de partituur toont de pagina hoe hard elke vinger aanslaat, met een rode waarschuwing als de pink buiten de marge valt. Lijkt op een play-along of score-follower met velocity-analyse.">
+<title>FP-10 play-along</title>
+<meta name="claude:search" content="A piano practice page over MIDI with chord names, dynamics targets and a per-bar overview after playing: drop in sheet music (MusicXML), play along on a digital piano and the page waits until you play the right notes. Correct notes turn green, wrong ones red, and using the fingering in the score the page shows how hard each finger strikes, with a red warning when the pinky falls outside the margin. Like a play-along or score follower with velocity analysis.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: rustig oefeninstrument, precies, zonder franje
-   IDEA: een lessenaar: het blad papier staat boven het klavier en reageert op wat je speelt
-   PICTURE: de bladmuziek zelf op een wit vel, met meelopende cursor en gekleurde noten; klavier eronder
-   COLOUR and TYPE: ebbenzwart en ivoor, rood van pianovilt voor fouten en pink, groen voor goed; Inter Tight cijfers
-   LAYOUT: vel bovenaan op volle breedte, klavier eronder, dan stap, vingers en geschiedenis */
+/* VOICE: calm practice instrument, precise, no frills
+   IDEA: a music stand: the sheet sits above the keyboard and responds to what you play
+   PICTURE: the sheet music itself on white paper, with a following cursor and coloured notes; keyboard below
+   COLOUR and TYPE: ebony and ivory, piano-felt red for mistakes and the pinky, green for good; Inter Tight numbers
+   LAYOUT: sheet on top at full width, keyboard below, then the step, the fingers and the history */
 :root{color-scheme:light dark;--bg:light-dark(#f3f3f5,#0f0f11);--ink:light-dark(#16161a,#f1f0ec);--mut:light-dark(#5e5e67,#a3a2a8);--line:light-dark(#dcdbe0,#2a2a30);--panel:light-dark(#ffffff,#18181c);--felt:light-dark(#c4122f,#ff5566);--ivory:light-dark(#ffffff,#ecebe6);--ebony:light-dark(#1a1a1d,#050506);--ok:light-dark(#1d7a4e,#5fd39a);--exp:light-dark(#f2c94c,#e0b53a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -79,68 +79,69 @@ details{margin-top:22px;font-size:15px}summary{cursor:pointer;font-weight:600;mi
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
   <div class="top">
-    <div><h1>Speel mee, zie elke vinger</h1>
-    <p class="note">Sleep een MusicXML-bestand op het vel. De pagina wacht tot je de juiste noten speelt en meet per vinger hoe hard je aanslaat. <a href="uitleg.html" style="color:var(--felt);font-weight:600">Uitleg van alles</a> · <a href="aanslagmeter.html" style="color:var(--felt);font-weight:600">Aanslagmeter</a></p></div>
-    <div class="status"><span class="dot" id="dot"></span><span id="stat">MIDI wordt gezocht…</span></div>
+    <div><h1>Play along, see every finger</h1>
+    <p class="note">Drop a MusicXML file on the sheet. The page waits until you play the right notes and measures how hard each finger strikes. <a href="guide.html" style="color:var(--felt);font-weight:600">Guide</a> · <a href="velocity-meter.html" style="color:var(--felt);font-weight:600">Velocity meter</a></p></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="stat">Looking for MIDI…</span></div>
   </div>
   <div class="warn" id="warn"></div>
   <div class="sheet" id="sheet">
     <div id="osmd"></div>
-    <div class="drop" id="drop"><div><b>Sleep hier je bladmuziek</b>MusicXML (.musicxml, .xml of .mxl). Bijvoorbeeld een export uit MuseScore.<br>Of laad het oefenstuk hieronder.</div></div>
+    <div class="drop" id="drop"><div><b>Drop your sheet music here</b>MusicXML (.musicxml, .xml or .mxl), for example an export from MuseScore.<br>Or load the exercise below.</div></div>
   </div>
   <div class="ctl">
-    <label class="btn">Bestand kiezen<input type="file" id="file" accept=".xml,.musicxml,.mxl"></label>
-    <button type="button" id="ex">Oefenstuk laden</button>
-    <button type="button" id="restart">Opnieuw</button>
-    <button type="button" id="skip">Stap overslaan</button>
-    <button type="button" id="auto">Speel stap (demo)</button>
+    <label class="btn">Choose file<input type="file" id="file" accept=".xml,.musicxml,.mxl"></label>
+    <button type="button" id="ex">Load exercise</button>
+    <button type="button" id="restart">Restart</button>
+    <button type="button" id="skip">Skip step</button>
+    <button type="button" id="auto">Play step (demo)</button>
   </div>
   <div class="alarm" id="alarm" role="alert"></div>
   <div class="done" id="done"></div>
-  <section class="ov" id="ov"><h2>Overzicht per maat</h2><p id="ovtxt"></p>
-    <div class="scroll"><table><thead><tr><th>Maat</th><th>Akkoorden</th><th>Fout</th><th>Pink</th><th>Niet tegelijk</th><th>Dynamiek</th><th>Gem. tijdsverschil</th><th></th></tr></thead><tbody id="ovtb"></tbody></table></div></section>
-  <div class="fig"><svg id="kb" role="img" aria-label="Klavier met verwachte noten en velocity"></svg></div>
+  <section class="ov" id="ov"><h2>Overview per bar</h2><p id="ovtxt"></p>
+    <div class="scroll"><table><thead><tr><th>Bar</th><th>Chords</th><th>Wrong</th><th>Pinky</th><th>Not together</th><th>Dynamics</th><th>Mean timing spread</th><th></th></tr></thead><tbody id="ovtb"></tbody></table></div></section>
+  <div class="fig"><svg id="kb" role="img" aria-label="Keyboard with expected notes and velocity"></svg></div>
   <div class="ctl">
-    <label>Marge <input type="number" id="mg" min="1" max="127" value="15"> velocity</label>
-    <label>Akkoordvenster <input type="number" id="win" min="5" max="500" step="5" value="40"> ms</label>
-    <label>Dynamiekmarge <input type="number" id="dm" min="1" max="127" value="15"></label>
-    <label>Waarschuw voor <select id="who"><option value="5">alleen de pink</option><option value="all">alle vingers</option></select></label>
-    <label>Bereik <select id="range"><option value="21-108">A0 tot C8</option><option value="36-96">C2 tot C7</option><option value="48-84">C3 tot C6</option></select></label>
+    <label>Margin <input type="number" id="mg" min="1" max="127" value="15"> velocity</label>
+    <label>Chord window <input type="number" id="win" min="5" max="500" step="5" value="40"> ms</label>
+    <label>Dynamics margin <input type="number" id="dm" min="1" max="127" value="15"></label>
+    <label>Warn for <select id="who"><option value="5">pinky only</option><option value="all">all fingers</option></select></label>
+    <label>Range <select id="range"><option value="21-108">A0 to C8</option><option value="36-96">C2 to C7</option><option value="48-84">C3 to C6</option></select></label>
+    <label>Piano <select id="look"></select></label>
   </div>
-  <p class="note">Groene band: je doelzone per hand (gemiddelde van je andere vingers, plus of min de marge). Een balk wordt rood zodra hij erbuiten valt. Geel op het klavier: wat je nu moet spelen, met de vinger erop. Zonder piano: toetsen Z tot M (C3 tot B3) en Q tot U (C4 tot B4) van je toetsenbord, of de demoknop.</p>
+  <p class="note">Green band: your target zone per hand (mean of your other fingers, plus or minus the margin). A bar turns red as soon as it falls outside. Yellow on the keyboard: what to play now, with the finger number on it. No piano? Use keys Z to M (C3 to B3) and Q to U (C4 to B4) on your computer keyboard, or the demo button.</p>
 </div></header>
 
 <main class="band"><div class="wrap grid">
   <section>
-    <h2 id="sth">Huidige stap</h2>
+    <h2 id="sth">Current step</h2>
     <p class="note" id="want" style="margin:-6px 0 12px"></p>
     <div class="figs">
-      <div class="k"><b id="fv">–</b><span>verschil in velocity, vorige stap</span></div>
-      <div class="k"><b id="ft">–</b><span>tijdsverschil, vorige stap</span></div>
-      <div class="k"><b id="fe">0</b><span>foute noten</span></div>
+      <div class="k"><b id="fv">–</b><span>velocity spread, previous step</span></div>
+      <div class="k"><b id="ft">–</b><span>timing spread, previous step</span></div>
+      <div class="k"><b id="fe">0</b><span>wrong notes</span></div>
     </div>
-    <div class="rows" id="rows"><div class="empty">Laad bladmuziek of speel vrij.</div></div>
-    <p class="note">Zwarte streep: gemiddelde van de andere vingers van die hand. Cursief: vinger gegokt omdat de partituur geen vingerzetting heeft.</p>
+    <div class="rows" id="rows"><div class="empty">Load sheet music or play freely.</div></div>
+    <p class="note">Black line: mean of the other fingers of that hand. Italic: finger guessed because the score has no fingering.</p>
   </section>
   <section>
-    <h2>Aanslag per vinger</h2>
-    <div class="scroll"><table><thead><tr><th>Vinger</th><th>Rechts</th><th>Links</th></tr></thead><tbody id="ft2"></tbody></table></div>
-    <p class="note">Gemiddelde velocity per vinger over dit stuk, met tussen haakjes het aantal noten. Rood: meer dan de marge onder of boven het gemiddelde van die hand.</p>
-    <div class="ctl"><button type="button" id="copy">Kopieer noten als CSV</button><span id="msg" class="dim"></span></div>
+    <h2>Velocity per finger</h2>
+    <div class="scroll"><table><thead><tr><th>Finger</th><th>Right</th><th>Left</th></tr></thead><tbody id="ft2"></tbody></table></div>
+    <p class="note">Mean velocity per finger over this piece, with the number of notes in brackets. Red: more than the margin below or above the mean of that hand.</p>
+    <div class="ctl"><button type="button" id="copy">Copy notes as CSV</button><span id="msg" class="dim"></span></div>
   </section>
 </div>
-<div class="wrap"><details><summary>Hoe het werkt en wat het niet kan</summary>
-<p>De bladmuziek wordt getekend met OpenSheetMusicDisplay. Bij elke stap verzamelt de pagina welke noten er moeten klinken, met de vingerzetting die in de MusicXML staat. Speel je die noten, dan worden ze groen (of rood als de aanslag buiten de marge valt) en gaat de cursor verder. Een verkeerde noot telt als fout. Overgebonden noten hoef je niet opnieuw aan te slaan.</p>
-<p>MIDI weet niet met welke vinger je speelt. De pagina neemt aan dat je de vingerzetting uit de partituur volgt. Staat die er niet in, dan gokt hij: in de rechterhand is de hoogste noot van een akkoord de pink, in de linkerhand de laagste. Notenbalk 1 geldt als rechterhand en notenbalk 2 als linkerhand.</p>
-<p>Noten van één stap hoeven niet exact tegelijk te komen: binnen het akkoordvenster (standaard 40 ms) tellen ze als gelijktijdig. Komt de laatste noot later, dan krijg je een melding "niet tegelijk", maar dat telt nooit als foute noot. De volgorde maakt ook niet uit.</p>
-<p>Dynamiek: staat er pp, p, mp, mf, f of ff in de bladmuziek, dan tekent de pagina een gestippeld kader met die markering. Het gemiddelde van elke hand moet daarbinnen vallen. Welke velocity bij welke markering hoort, verschilt per piano en per Key Touch-stand. Stel het hieronder af.</p>
+<div class="wrap"><details><summary>How it works and what it cannot do</summary>
+<p>The sheet music is drawn with OpenSheetMusicDisplay. At each step the page collects which notes should sound, with the fingering from the MusicXML. When you play those notes they turn green (or red if the velocity falls outside the margin) and the cursor moves on. A wrong note counts as a mistake. Tied notes do not need to be struck again.</p>
+<p>MIDI does not know which finger you use. The page assumes you follow the fingering in the score. If there is none, it guesses: in the right hand the highest note of a chord is the pinky, in the left hand the lowest. Staff 1 counts as the right hand and staff 2 as the left hand.</p>
+<p>The notes of one step do not have to arrive at exactly the same moment: within the chord window (40 ms by default) they count as simultaneous. If the last note comes later you get a "not together" message, but that never counts as a wrong note. The order does not matter either.</p>
+<p>Dynamics: if the score contains pp, p, mp, mf, f or ff, the page draws a dashed box with that marking. The mean of each hand should fall inside it. Which velocity belongs to which marking differs per piano and per Key Touch setting. Tune it below.</p>
 <div class="dyntab" id="dyntab"></div>
-<p>Ritme en tempo worden nog niet gecontroleerd: je mag zo langzaam spelen als je wilt. De pinkwaarschuwing vergelijkt met de andere vingers van dezelfde hand in hetzelfde akkoord, of bij losse noten met je laatste acht noten van die hand. </p>
+<p>Rhythm and tempo are not checked: you can play as slowly as you like. The pinky warning compares with the other fingers of the same hand in the same chord, or for single notes with your last eight notes in that hand.</p>
 </details></div></main>
 
 <script type="text/plain" id="demo-xml"><?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
-<score-partwise version="4.0"><work><work-title>Akkoordoefening in C</work-title></work>
+<score-partwise version="4.0"><work><work-title>Chord exercise in C</work-title></work>
 <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">
 <measure number="1">
 <attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>
@@ -176,10 +177,11 @@ details{margin-top:22px;font-size:15px}summary{cursor:pointer;font-weight:600;mi
 </measure>
 </part></score-partwise></script>
 <script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@2.3.1/build/opensheetmusicdisplay.min.js"></script>
+<script src="pianos.js"></script>
 <script>
 {
 const NM=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],WH=[0,2,4,5,7,9,11];
-const FN=['','duim','wijsvinger','middelvinger','ringvinger','pink'];
+const FN=['','thumb','index','middle','ring','pinky'];
 const nn=m=>NM[m%12]+(Math.floor(m/12)-1);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -195,9 +197,9 @@ const QUAL=[['',[0,4,7]],['m',[0,3,7]],['dim',[0,3,6]],['aug',[0,4,8]],['sus2',[
 function chordName(ns){
   if(!ns.length)return '';ns=[...ns].sort((a,b)=>a-b);if(ns.length===1)return '';
   const bass=ns[0]%12,pcs=[...new Set(ns.map(n=>n%12))];
-  if(pcs.length===1)return NM[bass]+' (octaaf)';
+  if(pcs.length===1)return NM[bass]+' (octave)';
   for(const [q,iv] of QUAL)for(const r of pcs){const set=iv.map(i=>(r+i)%12);if(set.length===pcs.length&&set.every(p=>pcs.includes(p)))return NM[r]+q+(r!==bass?'/'+NM[bass]:'')}
-  if(pcs.length===2){const I=['','kl. secunde','gr. secunde','kl. terts','gr. terts','kwart','tritonus','kwint','kl. sext','gr. sext','kl. septiem','gr. septiem'];return I[(pcs[1]-pcs[0]+12)%12]||''}
+  if(pcs.length===2){const I=['','minor 2nd','major 2nd','minor 3rd','major 3rd','4th','tritone','5th','minor 6th','major 6th','minor 7th','major 7th'];return I[(pcs[1]-pcs[0]+12)%12]||''}
   return pcs.map(p=>NM[p]).join('-');
 }
 function buildDyn(){
@@ -211,8 +213,8 @@ function dynAt(st,ts){let d=null;for(const x of dynTL){if(x.ts>ts+1e-9)break;if(
 const num=(id,d)=>{const v=+$(id).value;return v>0?v:d};
 if(innerWidth<700)$('range').value='48-84';else if(innerWidth<1000)$('range').value='36-96';
 
-// ---------- doelzone ----------
-// referentie per hand: gemiddelde van de niet-pink noten in deze stap, anders je laatste 12 niet-pink noten
+// ---------- target zone ----------
+// reference per hand: mean of the non-pinky notes in this step, otherwise your last 12 non-pinky notes
 function refFor(h){
   const cur=exp.filter(e=>e.hand===h&&e.f!==5&&got.has(e.n)).map(e=>got.get(e.n).v);
   if(cur.length)return cur.reduce((a,b)=>a+b,0)/cur.length;
@@ -220,53 +222,53 @@ function refFor(h){
   const prev=log.filter(l=>l.hand===h&&l.f!==5).slice(-12).map(l=>l.v);
   return prev.length>=2?prev.reduce((a,b)=>a+b,0)/prev.length:null;
 }
-// ---------- klavier ----------
+// ---------- keyboard ----------
 function drawKb(){
   const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
   const [lo,hi]=$('range').value.split('-').map(Number);
   const whites=[];for(let m=lo;m<=hi;m++)if(WH.includes(m%12))whites.push(m);
-  const ww=W/whites.length,kh=Math.min(H*.45,ww*6.2),ky=H-kh,bh=ky-22,bw=ww*.62;
-  const xOf=m=>WH.includes(m%12)?whites.indexOf(m)*ww+ww/2:whites.indexOf(m+1)*ww;
+  const {cx}=PIANO.geom(W),ww=(W-2*cx)/whites.length,kh=Math.min(H*.45,ww*6.2),ky=H-kh,ph=PIANO.panelH(kh),base=ky-ph,bh=base-22,bw=ww*.62;
+  const xOf=m=>cx+(WH.includes(m%12)?whites.indexOf(m)*ww+ww/2:whites.indexOf(m+1)*ww);
   const want=new Map(exp.map(e=>[e.n,e]));
   const show=new Map();
   if(lastShown&&!got.size)for(const x of lastShown)show.set(x.n,x);
   for(const [n,x] of got){const e=exp.find(q=>q.n===n);show.set(n,{n,v:x.v})}
   for(const [n,v] of held)if(!show.has(n))show.set(n,{n,v});
-  const kcol=(m,white)=>held.has(m)?(flash===m?'var(--felt)':'var(--ok)'):want.has(m)&&!got.has(m)?'var(--exp)':white?'var(--ivory)':'var(--ebony)';
-  let s='';
-  for(let i=1;i<=4;i++){const y=ky-bh*i/4;s+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="2 4"/>`}
-  s+=`<text x="2" y="${ky-bh+12}" font-size="11" style="fill:var(--mut)">127</text>`;
-  for(const [i,m] of whites.entries()){s+=`<rect x="${i*ww+.5}" y="${ky}" width="${ww-1}" height="${kh}" rx="2" style="fill:${kcol(m,true)};stroke:var(--line)"/>`;
-    if(m%12===0&&ww>9&&!want.has(m))s+=`<text x="${i*ww+ww/2}" y="${H-6}" font-size="${Math.min(11,ww*.55)}" text-anchor="middle" style="fill:var(--mut)">C${m/12-1}</text>`}
+  const kcol=(m,white)=>held.has(m)?(flash===m?'var(--felt)':'var(--ok)'):want.has(m)&&!got.has(m)?'var(--exp)':white?PIANO.white():PIANO.black();
+  let s=PIANO.back(W,H,ky,kh,ph,cx);
+  for(let i=1;i<=4;i++){const y=base-bh*i/4;s+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="2 4"/>`}
+  s+=`<text x="2" y="${base-bh+12}" font-size="11" style="fill:var(--mut)">127</text>`;
+  for(const [i,m] of whites.entries()){s+=`<rect x="${cx+i*ww+.5}" y="${ky}" width="${ww-1}" height="${kh}" rx="2" style="fill:${kcol(m,true)};stroke:${PIANO.gap()}"/>`;
+    if(m%12===0&&ww>9&&!want.has(m))s+=`<text x="${cx+i*ww+ww/2}" y="${H-6}" font-size="${Math.min(11,ww*.55)}" text-anchor="middle" style="fill:#77777f">C${m/12-1}</text>`}
   for(let m=lo;m<=hi;m++)if(!WH.includes(m%12)){const x=xOf(m),bk=ww*.6;s+=`<rect x="${x-bk/2}" y="${ky}" width="${bk}" height="${kh*.62}" rx="2" style="fill:${kcol(m,false)}"/>`}
   for(const e of exp){if(e.n<lo||e.n>hi||!e.f)continue;const bl=!WH.includes(e.n%12);s+=`<text x="${xOf(e.n)}" y="${ky+(bl?kh*.55:kh-8)}" font-size="${Math.min(14,ww*.7)}" font-weight="700" text-anchor="middle" style="fill:${bl?'#111':'#111'}">${e.f}</text>`}
-  const mg=num('mg',15),who=$('who').value,yv=v=>ky-4-bh*v/127;
+  const mg=num('mg',15),who=$('who').value,yv=v=>base-4-bh*v/127;
   if(!(osmd&&finished))for(const h of ['R','L']){const r=refFor(h);if(r==null)continue;
     const ks=exp.filter(e=>e.hand===h).map(e=>e.n);let a=lo,b=hi;if(ks.length){a=Math.max(lo,Math.min(...ks)-3);b=Math.min(hi,Math.max(...ks)+3)}else if(osmd&&!finished)continue;
     const x0=xOf(a)-ww/2,x1=xOf(b)+ww/2,top=yv(Math.min(127,r+mg)),bot=yv(Math.max(0,r-mg));
     s+=`<rect x="${x0}" y="${top}" width="${x1-x0}" height="${bot-top}" style="fill:var(--ok)" fill-opacity=".16"/><line x1="${x0}" x2="${x1}" y1="${yv(r)}" y2="${yv(r)}" stroke="var(--ok)" stroke-dasharray="5 3"/>`;
-    if(osmd)s+=`<text x="${x0+4}" y="${top-4}" font-size="11" font-weight="600" style="fill:var(--ok)">doel ${h==='R'?'rechts':'links'}</text>`}
+    if(osmd)s+=`<text x="${x0+4}" y="${top-4}" font-size="11" font-weight="600" style="fill:var(--ok)">target ${h==='R'?'right':'left'}</text>`}
   if(osmd&&!finished)for(const h of ['R','L']){const d=curDyn[h];if(!d)continue;const ks=exp.filter(e=>e.hand===h).map(e=>e.n);if(!ks.length)continue;
     const tv=dynV[d],dm=num('dm',15),a=Math.max(lo,Math.min(...ks)-3),b=Math.min(hi,Math.max(...ks)+3),x0=xOf(a)-ww/2,x1=xOf(b)+ww/2,top=yv(Math.min(127,tv+dm)),bot=yv(Math.max(0,tv-dm));
     s+=`<rect x="${x0}" y="${top}" width="${x1-x0}" height="${bot-top}" fill="none" stroke="var(--ink)" stroke-dasharray="3 3" stroke-opacity=".6"/><text x="${x1-4}" y="${top-4}" font-size="13" font-style="italic" font-weight="700" text-anchor="end" style="fill:var(--ink)">${d}</text>`}
-  for(const [n,x] of show){if(n<lo||n>hi||!x.v)continue;const cx=xOf(n),h=Math.max(2,bh*x.v/127);
+  for(const [n,x] of show){if(n<lo||n>hi||!x.v)continue;const bx=xOf(n),h=Math.max(2,bh*x.v/127);
     const e=exp.find(q=>q.n===n),live=got.has(n)&&e;let bad=x.bad;
     if(live){const r=refFor(e.hand);bad=r!=null&&Math.abs(x.v-r)>mg&&(who==='all'||e.f===5)}
-    s+=`<rect x="${cx-bw/2}" y="${ky-4-h}" width="${bw}" height="${h}" rx="2" style="fill:${bad?'var(--felt)':'var(--ok)'}" fill-opacity="${(.4+.6*x.v/127).toFixed(2)}"/>`;
-    if(ww>11)s+=`<text x="${cx}" y="${ky-8-h}" font-size="${Math.min(13,ww*.75)}" text-anchor="middle" font-weight="600" style="fill:var(--ink)">${x.v}</text>`}
+    s+=`<rect x="${bx-bw/2}" y="${base-4-h}" width="${bw}" height="${h}" rx="2" style="fill:${bad?'var(--felt)':'var(--ok)'}" fill-opacity="${(.4+.6*x.v/127).toFixed(2)}"/>`;
+    if(ww>11)s+=`<text x="${bx}" y="${base-8-h}" font-size="${Math.min(13,ww*.75)}" text-anchor="middle" font-weight="600" style="fill:var(--ink)">${x.v}</text>`}
   svg.innerHTML=s;
 }
 
-// ---------- bladmuziek ----------
+// ---------- sheet music ----------
 function initOsmd(){
   if(osmd)return osmd;
-  if(!window.opensheetmusicdisplay){warn('De notenbibliotheek kon niet laden. Controleer je internetverbinding en herlaad de pagina.');return null}
+  if(!window.opensheetmusicdisplay){warn('The notation library could not load. Check your internet connection and reload the page.');return null}
   osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay($('osmd'),{autoResize:true,backend:'svg',drawTitle:true,followCursor:true,drawPartNames:false,newSystemFromXML:true});
   return osmd;
 }
 async function loadScore(content,name){
   const o=initOsmd();if(!o)return;
-  try{await o.load(content)}catch(e){warn('Dit bestand kon niet als MusicXML gelezen worden ('+esc(e.message||e)+'). Exporteer het in MuseScore via Bestand, Exporteren, MusicXML.');return}
+  try{await o.load(content)}catch(e){warn('This file could not be read as MusicXML ('+esc(e.message||e)+'). In MuseScore, export it via File, Export, MusicXML.');return}
   $('drop').style.display='none';
   o.render();
   o.cursor.show();o.cursor.reset();
@@ -291,7 +293,7 @@ function readStep(){
     c.next();
   }
   if(c.iterator.EndReached&&!exp.length){finish();return}
-  // vinger gokken waar de partituur niets zegt
+  // guess the finger where the score gives none
   for(const h of ['R','L']){const hs=exp.filter(e=>e.hand===h).sort((a,b)=>a.n-b.n);if(!hs.length)continue;
     const top=hs[hs.length-1],bot=hs[0];
     for(const e of hs)if(e.guess){if(hs.length===1)e.f=0;else if(e===(h==='R'?top:bot))e.f=5;else if(e===(h==='R'?bot:top))e.f=1;}}
@@ -301,8 +303,8 @@ function readStep(){
   curDyn={R:dynAt(0,ts),L:dynAt(1,ts)};
   const cn=chordName(exp.map(e=>e.n));
   const mno=(osmd.Sheet.SourceMeasures[curMeasure]||{}).MeasureNumber??curMeasure+1;
-  $('sth').textContent='Stap '+stepNo+', maat '+mno+(cn?': '+cn:'')+(curDyn.R?' · '+curDyn.R:'');
-  $('want').textContent='Speel '+[...exp].sort((a,b)=>a.n-b.n).map(e=>nn(e.n)).join(' ');
+  $('sth').textContent='Step '+stepNo+', bar '+mno+(cn?': '+cn:'')+(curDyn.R?' · '+curDyn.R:'');
+  $('want').textContent='Play '+[...exp].sort((a,b)=>a.n-b.n).map(e=>nn(e.n)).join(' ');
   renderRows();drawKb();
 }
 function paint(e,color){
@@ -312,7 +314,7 @@ function paint(e,color){
     for(const el of one){el.setAttribute('fill',color);el.querySelectorAll('path').forEach(p=>{p.setAttribute('fill',color);p.setAttribute('stroke',color)})}}catch(x){}
 }
 
-// ---------- beoordeling ----------
+// ---------- evaluation ----------
 function evaluate(){
   const mg=num('mg',15),who=$('who').value,rows=exp.map(e=>({...e,...got.get(e.n)}));
   const t0=Math.min(...rows.map(r=>r.t));
@@ -324,17 +326,17 @@ function evaluate(){
     else{const prev=log.filter(l=>l.hand===r.hand&&l.f!==r.f).slice(-8);if(prev.length>=3)ref=prev.reduce((a,o)=>a+o.v,0)/prev.length}
     r.ref=ref;r.dev=ref==null?null:Math.round(r.v-ref);
     r.bad=r.dev!=null&&Math.abs(r.dev)>mg&&(who==='all'||r.f===5);
-    if(r.bad)alarms.push(`${FN[r.f]||'vinger'} ${r.hand==='R'?'rechts':'links'} (${nn(r.n)}) is ${Math.abs(r.dev)} ${r.dev<0?'te zacht':'te hard'}`);
+    if(r.bad)alarms.push(`${r.hand==='R'?'Right':'Left'} ${FN[r.f]||'finger'} (${nn(r.n)}) is ${Math.abs(r.dev)} ${r.dev<0?'too soft':'too loud'}`);
     log.push({step:stepNo,n:r.n,v:r.v,dt:+(r.t-t0).toFixed(1),hand:r.hand,f:r.f,guess:r.guess,dev:r.dev,bad:r.bad});
     paint(r,r.bad?'#c4122f':'#1d7a4e');
   }
   const t1=Math.max(...rows.map(r=>r.t)),win=num('win',40);
-  if(rows.length>1&&t1-t0>win){const f=rows.find(r=>r.t===t0),l=rows.find(r=>r.t===t1);alarms.push(`Niet tegelijk: ${nn(l.n)} kwam ${(t1-t0).toFixed(0)} ms na ${nn(f.n)} (venster ${win} ms)`)}
+  if(rows.length>1&&t1-t0>win){const f=rows.find(r=>r.t===t0),l=rows.find(r=>r.t===t1);alarms.push(`Not together: ${nn(l.n)} came ${(t1-t0).toFixed(0)} ms after ${nn(f.n)} (window ${win} ms)`)}
   rows.forEach(r=>r.off=r.t-t0);
   let dynMiss=0;const dm=num('dm',15);
   for(const h of ['R','L']){const d=curDyn[h],hr=rows.filter(r=>r.hand===h);if(!d||!hr.length)continue;
     const m=hr.reduce((a,r)=>a+r.v,0)/hr.length,tv=dynV[d];
-    if(Math.abs(m-tv)>dm){dynMiss++;alarms.push(`${h==='R'?'Rechterhand':'Linkerhand'} gemiddeld ${m.toFixed(0)}, ${d} vraagt ongeveer ${tv} (${m<tv?'te zacht':'te hard'})`)}}
+    if(Math.abs(m-tv)>dm){dynMiss++;alarms.push(`${h==='R'?'Right hand':'Left hand'} averaged ${m.toFixed(0)}, ${d} asks for about ${tv} (${m<tv?'too soft':'too loud'})`)}}
   steps.push({m:curMeasure,wrong:stepWrong,pink:rows.filter(r=>r.bad).length,late:rows.length>1&&t1-t0>win?1:0,dyn:dynMiss,dt:t1-t0,k:rows.length,name:chordName(rows.map(r=>r.n))});
   const a=$('alarm');a.classList.remove('on');if(alarms.length){a.textContent=alarms.join('. ')+'.';void a.offsetWidth;a.classList.add('on')}
   lastShown=rows;showStats(rows,t0);renderFingers();
@@ -348,8 +350,8 @@ function showStats(rows,t0){
 function renderRows(rows){
   const t0=got.size?Math.min(...[...got.values()].map(g=>g.t)):0,mg=num('mg',15),who=$('who').value;
   const list=(rows||exp.map(e=>{const g=got.get(e.n),r={...e,...(g||{})};if(g){const ref=refFor(e.hand);r.ref=ref;r.off=g.t-t0;r.bad=ref!=null&&Math.abs(g.v-ref)>mg&&(who==='all'||e.f===5)}return r})).slice().sort((a,b)=>b.n-a.n);
-  if(!list.length){$('rows').innerHTML='<div class="empty">Laad bladmuziek of speel vrij.</div>';return}
-  $('rows').innerHTML=list.map(r=>`<div class="row"><span>${nn(r.n)}</span><span class="fin ${r.guess?'guess':''}">${r.hand?(r.hand==='R'?'R':'L')+(r.f?r.f+' '+(r.f===5?'pink':r.f===1?'duim':''):' ?'):''}</span><div class="track">${r.v?`<div class="fill ${r.bad?'bad':'ok'}" style="width:${(r.v/127*100).toFixed(1)}%"></div>`:''}${r.ref!=null?`<div class="mean" style="left:${(r.ref/127*100).toFixed(1)}%"></div>`:''}</div><span class="num">${r.v||'–'}</span><span class="num dim">${r.off!=null?'+'+r.off.toFixed(0)+' ms':''}</span></div>`).join('');
+  if(!list.length){$('rows').innerHTML='<div class="empty">Load sheet music or play freely.</div>';return}
+  $('rows').innerHTML=list.map(r=>`<div class="row"><span>${nn(r.n)}</span><span class="fin ${r.guess?'guess':''}">${r.hand?(r.hand==='R'?'R':'L')+(r.f?r.f+' '+(r.f===5?'pinky':r.f===1?'thumb':''):' ?'):''}</span><div class="track">${r.v?`<div class="fill ${r.bad?'bad':'ok'}" style="width:${(r.v/127*100).toFixed(1)}%"></div>`:''}${r.ref!=null?`<div class="mean" style="left:${(r.ref/127*100).toFixed(1)}%"></div>`:''}</div><span class="num">${r.v||'–'}</span><span class="num dim">${r.off!=null?'+'+r.off.toFixed(0)+' ms':''}</span></div>`).join('');
 }
 function renderFingers(){
   const mg=num('mg',15);
@@ -361,10 +363,10 @@ function renderFingers(){
 function finish(){
   finished=true;exp=[];drawKb();
   const pink=log.filter(l=>l.f===5),bad=log.filter(l=>l.bad).length;
-  $('sth').textContent='Klaar';$('want').textContent='';
+  $('sth').textContent='Done';$('want').textContent='';
   $('done').style.display='block';
   overview();
-  $('done').textContent=`Klaar: ${stepNo} stappen, ${log.length} noten, ${wrong} foute noten, ${bad} waarschuwingen.`+(pink.length?` Je pink sloeg gemiddeld ${(pink.reduce((s,l)=>s+(l.dev||0),0)/pink.length).toFixed(0)} aan ten opzichte van je andere vingers.`:'')+' Het overzicht per maat staat hieronder, en de maten zijn gekleurd in de bladmuziek.';
+  $('done').textContent=`Done: ${stepNo} steps, ${log.length} notes, ${wrong} wrong notes, ${bad} warnings.`+(pink.length?` On average your pinky struck ${(pink.reduce((s,l)=>s+(l.dev||0),0)/pink.length).toFixed(0)} relative to your other fingers.`:'')+' The overview per bar is below, and the bars are shaded in the sheet music.';
 }
 function measStats(){
   const M=new Map();
@@ -378,8 +380,8 @@ function overview(){
   const L=measStats();if(!L.length){$('ov').style.display='none';return}
   $('ov').style.display='block';
   const worst=L.filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3);
-  $('ovtxt').textContent=worst.length?'Oefen vooral '+worst.map(x=>{const p=[];if(x.wrong)p.push(x.wrong+' fout');if(x.pink)p.push(x.pink+'× pink');if(x.late)p.push(x.late+'× niet tegelijk');if(x.dyn)p.push(x.dyn+'× dynamiek');return 'maat '+mnum(x.m)+' ('+p.join(', ')+')'}).join(', ')+'.':'Geen enkele maat met fouten of waarschuwingen. Netjes.';
-  $('ovtb').innerHTML=L.map(x=>`<tr><td>${mnum(x.m)}</td><td class="chn">${esc(x.chords.slice(0,4).join(', '))}</td><td class="${x.wrong?'badc':''}">${x.wrong}</td><td class="${x.pink?'badc':''}">${x.pink}</td><td class="${x.late?'badc':''}">${x.late}</td><td class="${x.dyn?'badc':''}">${x.dyn}</td><td>${x.dt.toFixed(0)} ms</td><td><button type="button" class="sm" data-m="${x.m}">Oefen vanaf hier</button></td></tr>`).join('');
+  $('ovtxt').textContent=worst.length?'Practise these first: '+worst.map(x=>{const p=[];if(x.wrong)p.push(x.wrong+' wrong');if(x.pink)p.push(x.pink+'× pinky');if(x.late)p.push(x.late+'× not together');if(x.dyn)p.push(x.dyn+'× dynamics');return 'bar '+mnum(x.m)+' ('+p.join(', ')+')'}).join(', ')+'.':'Not a single bar with mistakes or warnings. Well done.';
+  $('ovtb').innerHTML=L.map(x=>`<tr><td>${mnum(x.m)}</td><td class="chn">${esc(x.chords.slice(0,4).join(', '))}</td><td class="${x.wrong?'badc':''}">${x.wrong}</td><td class="${x.pink?'badc':''}">${x.pink}</td><td class="${x.late?'badc':''}">${x.late}</td><td class="${x.dyn?'badc':''}">${x.dyn}</td><td>${x.dt.toFixed(0)} ms</td><td><button type="button" class="sm" data-m="${x.m}">Practise from here</button></td></tr>`).join('');
   shadeMeasures(L);
 }
 function shadeMeasures(L){
@@ -400,17 +402,17 @@ function resetRun(){log=[];wrong=0;stepNo=0;steps=[];finished=false;lastShown=nu
 function clearColors(){try{for(const m of osmd.Sheet.SourceMeasures)for(const c of m.VerticalSourceStaffEntryContainers)for(const se of c.StaffEntries)if(se)for(const ve of se.VoiceEntries)for(const n of ve.Notes)n.NoteheadColor=undefined;osmd.render();osmd.cursor.show()}catch(e){}}
 function startAt(mi){if(!osmd)return;resetRun();clearColors();osmd.cursor.reset();while(!osmd.cursor.iterator.EndReached&&osmd.cursor.iterator.CurrentMeasureIndex<mi)osmd.cursor.next();readStep();renderFingers();$('sheet').scrollIntoView({behavior:'smooth',block:'start'})}
 
-// ---------- vrij spelen (zonder bladmuziek) ----------
+// ---------- free play (no sheet music) ----------
 let free=null;
 function freeOn(n,v,t){
   if(!free||t-free.t0>num('win',40)){free={t0:t,rows:[]}}
   if(!free.rows.some(r=>r.n===n))free.rows.push({n,v,t});
   const rows=free.rows;lastShown=rows;
   rows.forEach(r=>{const o=rows.filter(x=>x!==r);r.ref=o.length?o.reduce((a,x)=>a+x.v,0)/o.length:null;r.bad=false;r.off=r.t-free.t0});
-  $('sth').textContent='Vrij spelen';showStats(rows,free.t0);drawKb();
+  $('sth').textContent='Free play';showStats(rows,free.t0);drawKb();
 }
 
-// ---------- MIDI-invoer ----------
+// ---------- MIDI input ----------
 function noteOn(n,v,t){
   held.set(n,v);
   if(!osmd||finished||!exp.length){if(!osmd)freeOn(n,v,t);drawKb();return}
@@ -427,14 +429,14 @@ function onMsg(ev){const [st,d1,d2]=ev.data,cmd=st&0xf0,t=ev.timeStamp||performa
 function setStat(c,t){$('dot').className='dot '+c;$('stat').textContent=t}
 function warn(h){$('warn').style.display='block';$('warn').innerHTML=h}
 async function connect(){
-  if(!navigator.requestMIDIAccess){setStat('err','Geen Web MIDI in deze browser');warn('Open dit bestand in <b>Chrome</b> of <b>Edge</b> op je computer. Het toetsenbord en de demo werken wel.');return}
+  if(!navigator.requestMIDIAccess){setStat('err','No Web MIDI in this browser');warn('Open this page in <b>Chrome</b> or <b>Edge</b> on your computer. The computer keyboard and the demo still work.');return}
   try{const acc=await navigator.requestMIDIAccess({sysex:false});
-    const scan=()=>{const ins=[...acc.inputs.values()];ins.forEach(i=>i.onmidimessage=onMsg);setStat(ins.length?'on':'',ins.length?'Verbonden: '+ins.map(i=>i.name).join(', '):'Geen MIDI-apparaat. Sluit de piano aan met USB.')};
+    const scan=()=>{const ins=[...acc.inputs.values()];ins.forEach(i=>i.onmidimessage=onMsg);setStat(ins.length?'on':'',ins.length?'Connected: '+ins.map(i=>i.name).join(', '):'No MIDI device. Connect the piano over USB.')};
     scan();acc.onstatechange=scan;
-  }catch(e){setStat('err','Geen MIDI-toegang');warn(location.protocol==='file:'?'De browser weigerde MIDI-toegang. Klik links in de adresbalk op het pictogram voor site-instellingen, zet MIDI-apparaten op Toestaan en herlaad.':'Deze omgeving blokkeert MIDI. Download <b>fp10-meespelen.html</b> en open het in Chrome of Edge. Het toetsenbord en de demo werken hier wel.')}
+  }catch(e){setStat('err','No MIDI access');warn('The browser refused MIDI access. Click the site settings icon at the left of the address bar, set MIDI devices to Allow and reload.')}
 }
 
-// ---------- bediening ----------
+// ---------- controls ----------
 const KM={};'zsxdcvgbhnjm'.split('').forEach((k,i)=>KM[k]=48+i);'q2w3er5t6y7ui'.split('').forEach((k,i)=>KM[k]=60+i);
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.target.matches('input,select'))return;const n=KM[e.key.toLowerCase()];if(n)noteOn(n,55+Math.floor(Math.random()*50),e.timeStamp)});
 addEventListener('keyup',e=>{const n=KM[e.key.toLowerCase()];if(n)noteOff(n)});
@@ -445,11 +447,11 @@ const sh=$('sheet');
 addEventListener('dragover',e=>{e.preventDefault();sh.classList.add('drag')});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)sh.classList.remove('drag')});
 addEventListener('drop',e=>{e.preventDefault();sh.classList.remove('drag');readFile(e.dataTransfer.files[0])});
-$('ex').onclick=()=>loadScore($('demo-xml').textContent.trim(),'oefenstuk');
+$('ex').onclick=()=>loadScore($('demo-xml').textContent.trim(),'exercise');
 $('restart').onclick=()=>startAt(0);
 $('ovtb').onclick=e=>{const b=e.target.closest('button[data-m]');if(b)startAt(+b.dataset.m)};
 const ro2=new ResizeObserver(()=>{if(finished&&osmd)setTimeout(()=>shadeMeasures(measStats()),400)});ro2.observe($('osmd'));
-// dynamiek-instellingen
+// dynamics settings
 $('dyntab').innerHTML=DYN.map(d=>`<label><i>${d}</i><input type="number" min="1" max="127" data-d="${d}" value="${dynV[d]}"></label>`).join('');
 $('dyntab').oninput=e=>{const d=e.target.dataset.d;if(d&&+e.target.value>0){dynV[d]=+e.target.value;try{localStorage.setItem('fp10dyn',JSON.stringify(dynV))}catch(x){}drawKb()}};
 $('dm').oninput=drawKb;
@@ -458,9 +460,10 @@ $('auto').onclick=()=>{
   if(!osmd||finished||!exp.length){const r=[48,53,55][Math.floor(Math.random()*3)];[0,4,7].forEach((i,k)=>setTimeout(()=>{fp10.noteOn(r+12+i,70+Math.round(Math.random()*30)-(k===2?25:0),performance.now());setTimeout(()=>fp10.noteOff(r+12+i),250)},k*6));return}
   const t0=performance.now();exp.slice().forEach((e,k)=>{const v=Math.max(1,Math.min(127,Math.round(80+(Math.random()-.5)*24-(e.f===5&&Math.random()<.5?25:0))));
     setTimeout(()=>{fp10.noteOn(e.n,v,t0+k*5);setTimeout(()=>fp10.noteOff(e.n),250)},k*5)})};
-$('copy').onclick=async()=>{const csv='stap,noot,hand,vinger,gegokt,velocity,afwijking,ms_na_eerste,waarschuwing\n'+log.map(l=>[l.step,nn(l.n),l.hand,l.f||'',l.guess?1:0,l.v,l.dev??'',l.dt,l.bad?1:0].join(',')).join('\n');
-  try{await navigator.clipboard.writeText(csv);$('msg').textContent=log.length+' noten gekopieerd.'}catch(e){$('msg').textContent='Kopiëren geweigerd door de browser.'}};
+$('copy').onclick=async()=>{const csv='step,note,hand,finger,guessed,velocity,deviation,ms_after_first,warning\n'+log.map(l=>[l.step,nn(l.n),l.hand,l.f||'',l.guess?1:0,l.v,l.dev??'',l.dt,l.bad?1:0].join(',')).join('\n');
+  try{await navigator.clipboard.writeText(csv);$('msg').textContent=log.length+' notes copied.'}catch(e){$('msg').textContent='The browser refused to copy.'}};
 $('range').onchange=drawKb;$('mg').oninput=()=>{renderFingers();drawKb()};$('who').onchange=drawKb;
+PIANO.bind($('look'));PIANO.onChange(drawKb);
 const ro=new ResizeObserver(drawKb);ro.observe(svg);
 renderFingers();drawKb();connect();
 }
