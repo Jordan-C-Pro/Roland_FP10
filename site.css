@@ -43,7 +43,7 @@ button.pri,.pri,#auto,#demo{background:var(--accent)!important;border-color:var(
 .sheet,.card,.ov,.done{border-radius:2px!important;background:var(--panel)!important;border:0!important;box-shadow:none!important}
 .sheet{margin-top:36px!important}
 .fig{margin-top:36px!important}
-.fig:has(#kb){height:clamp(230px,30vw,340px)!important}
+.fig:has(#kb){height:clamp(260px,34vw,420px)!important}
 .verdict{border-radius:0!important;background:transparent!important;border-left:2px solid var(--accent);padding:4px 0 4px 16px!important;font-weight:300;font-size:19px!important}
 .alarm{border-radius:2px!important;font-weight:500!important}
 .warn{border-radius:0;background:var(--panel)!important}

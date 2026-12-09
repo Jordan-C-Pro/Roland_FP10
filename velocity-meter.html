@@ -152,11 +152,13 @@ function drawKb(){
   const xOf=m=>cx+(WH.includes(m%12)?whites.indexOf(m)*ww+ww/2:whites.indexOf(m+1)*ww);
   const show=new Map(last?last.notes.map(x=>[x.n,x.v]):[]);
   for(const [n,v] of held)if(!show.has(n))show.set(n,v);
-  let s=PIANO.back(W,H,ky,kh,ph,cx);
+  const bxs=[];for(let m=lo;m<=hi;m++)if(!WH.includes(m%12)&&m>lo)bxs.push(xOf(m));
+  let s=PIANO.back(W,H,ky,kh,ph,cx,bxs);
   for(let i=1;i<=4;i++){const y=base-bh*i/4;s+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="2 4"/>`}
   s+=`<text x="2" y="${base-bh+12}" font-size="11" style="fill:var(--mut)">127</text><text x="2" y="${base-bh/2+12}" font-size="11" style="fill:var(--mut)">64</text>`;
   for(const [i,m] of whites.entries()){const on=held.has(m);s+=`<rect x="${cx+i*ww+.5}" y="${ky}" width="${ww-1}" height="${kh}" rx="2" style="fill:${on?'var(--felt)':PIANO.white()};stroke:${PIANO.gap()}"/>`;if(m%12===0&&ww>9)s+=`<text x="${cx+i*ww+ww/2}" y="${H-6}" font-size="${Math.min(11,ww*.55)}" text-anchor="middle" style="fill:${on?'#fff':'#77777f'}">C${m/12-1}</text>`}
   for(let m=lo;m<=hi;m++)if(!WH.includes(m%12)){const x=xOf(m),bk=ww*.6;s+=`<rect x="${x-bk/2}" y="${ky}" width="${bk}" height="${kh*.62}" rx="2" style="fill:${held.has(m)?'var(--felt)':PIANO.black()}"/>`}
+  s+=PIANO.front(W,ky,kh,cx);
   for(const [n,v] of show){if(n<lo||n>hi)continue;const x=xOf(n),h=Math.max(2,bh*v/127);
     s+=`<rect x="${x-bw/2}" y="${base-4-h}" width="${bw}" height="${h}" rx="2" style="fill:var(--felt)" fill-opacity="${(.35+.65*v/127).toFixed(2)}"/>`;
     if(ww>11)s+=`<text x="${x}" y="${base-8-h}" font-size="${Math.min(13,ww*.75)}" text-anchor="middle" font-weight="600" style="fill:var(--ink)">${v}</text>`}

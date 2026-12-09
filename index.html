@@ -237,12 +237,14 @@ function drawKb(){
   for(const [n,x] of got){const e=exp.find(q=>q.n===n);show.set(n,{n,v:x.v})}
   for(const [n,v] of held)if(!show.has(n))show.set(n,{n,v});
   const kcol=(m,white)=>held.has(m)?(flash===m?'var(--felt)':'var(--ok)'):want.has(m)&&!got.has(m)?'var(--exp)':white?PIANO.white():PIANO.black();
-  let s=PIANO.back(W,H,ky,kh,ph,cx);
+  const bxs=[];for(let m=lo;m<=hi;m++)if(!WH.includes(m%12)&&m>lo)bxs.push(xOf(m));
+  let s=PIANO.back(W,H,ky,kh,ph,cx,bxs);
   for(let i=1;i<=4;i++){const y=base-bh*i/4;s+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="2 4"/>`}
   s+=`<text x="2" y="${base-bh+12}" font-size="11" style="fill:var(--mut)">127</text>`;
   for(const [i,m] of whites.entries()){s+=`<rect x="${cx+i*ww+.5}" y="${ky}" width="${ww-1}" height="${kh}" rx="2" style="fill:${kcol(m,true)};stroke:${PIANO.gap()}"/>`;
     if(m%12===0&&ww>9&&!want.has(m))s+=`<text x="${cx+i*ww+ww/2}" y="${H-6}" font-size="${Math.min(11,ww*.55)}" text-anchor="middle" style="fill:#77777f">C${m/12-1}</text>`}
   for(let m=lo;m<=hi;m++)if(!WH.includes(m%12)){const x=xOf(m),bk=ww*.6;s+=`<rect x="${x-bk/2}" y="${ky}" width="${bk}" height="${kh*.62}" rx="2" style="fill:${kcol(m,false)}"/>`}
+  s+=PIANO.front(W,ky,kh,cx);
   for(const e of exp){if(e.n<lo||e.n>hi||!e.f)continue;const bl=!WH.includes(e.n%12);s+=`<text x="${xOf(e.n)}" y="${ky+(bl?kh*.55:kh-8)}" font-size="${Math.min(14,ww*.7)}" font-weight="700" text-anchor="middle" style="fill:${bl?'#111':'#111'}">${e.f}</text>`}
   const mg=num('mg',15),who=$('who').value,yv=v=>base-4-bh*v/127;
   if(!(osmd&&finished))for(const h of ['R','L']){const r=refFor(h);if(r==null)continue;
