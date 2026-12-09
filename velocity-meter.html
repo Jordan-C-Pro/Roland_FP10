@@ -62,8 +62,10 @@ th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
 details{margin-top:24px;font-size:15px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 @media(max-width:600px){.row{grid-template-columns:2.8em minmax(0,1fr) 2.4em 4.2em;font-size:14px}}
 </style>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
+<nav class="topbar" aria-label="Site"><a class="brand" href="index.html"><svg viewBox="0 0 26 18" aria-hidden="true"><rect x="0" y="0" width="7.5" height="18" fill="#fff"/><rect x="9.25" y="0" width="7.5" height="18" fill="#fff"/><rect x="18.5" y="0" width="7.5" height="18" fill="#fff"/><rect x="5.5" y="0" width="5" height="11" fill="#c4122f"/><rect x="14.75" y="0" width="5" height="11" fill="#c4122f"/></svg>FP-10 Practice Lab</a><a href="index.html">Play along</a><a href="velocity-meter.html" aria-current="page">Velocity meter</a><a href="guide.html">Guide</a><span class="sp"></span></nav>
 <header class="band" style="padding-bottom:0"><div class="wrap">
   <div class="top">
     <div><h1>How hard and how evenly do you strike?</h1>
@@ -252,5 +254,6 @@ const ro=new ResizeObserver(()=>{drawKb();drawHist()});ro.observe(svg);ro.observ
 renderHist();drawKb();connect();
 }
 </script>
+<footer class="foot">FP-10 Practice Lab · runs entirely in your browser · <a href="https://github.com/Jordan-C-Pro/Roland_FP10">source</a><br>Not affiliated with or endorsed by Roland Corporation. Model names only describe the keyboard looks.</footer>
 </body>
 </html>

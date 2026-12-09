@@ -46,10 +46,12 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
 .small{font-size:14px;color:var(--mut)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</style>
+<link rel="stylesheet" href="site.css"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header class="band"><div class="wrap">
+<nav class="topbar" aria-label="Site"><a class="brand" href="index.html"><svg viewBox="0 0 26 18" aria-hidden="true"><rect x="0" y="0" width="7.5" height="18" fill="#fff"/><rect x="9.25" y="0" width="7.5" height="18" fill="#fff"/><rect x="18.5" y="0" width="7.5" height="18" fill="#fff"/><rect x="5.5" y="0" width="5" height="11" fill="#c4122f"/><rect x="14.75" y="0" width="5" height="11" fill="#c4122f"/></svg>FP-10 Practice Lab</a><a href="index.html">Play along</a><a href="velocity-meter.html">Velocity meter</a><a href="guide.html" aria-current="page">Guide</a><span class="sp"></span></nav>
+<header class="band hero"><div class="wrap">
   <h1>See how hard and how evenly you strike</h1>
   <p class="lead">Two pages that read the MIDI from your digital piano, made for the Roland FP-10. Per key and per finger they show how hard you strike, whether your chords sound together and whether you play the right notes from the sheet music. Everything runs in your browser, so there is nothing to install.</p>
   <p class="lead" style="margin-top:12px"><a href="index.html" style="color:var(--felt);font-weight:600">Open the play-along page</a> · <a href="velocity-meter.html" style="color:var(--felt);font-weight:600">Open the velocity meter</a></p>
@@ -155,8 +157,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     <li><b>Sheet music as PDF or photo</b> does not work. You need MusicXML, for example from MuseScore.com or as an export from MuseScore.</li>
     <li><b>Saving</b> only happens in your browser. Keep measurements with the CSV button.</li>
   </ul>
-  <p class="small">Not affiliated with or endorsed by Roland. Model names are only used to describe the keyboard looks.</p>
-</div></section>
+  </div></section>
 
 <script>
 {
@@ -185,5 +186,6 @@ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;
 const ro=new ResizeObserver(draw);ro.observe(s);
 }
 </script>
+<footer class="foot">FP-10 Practice Lab · runs entirely in your browser · <a href="https://github.com/Jordan-C-Pro/Roland_FP10">source</a><br>Not affiliated with or endorsed by Roland Corporation. Model names only describe the keyboard looks.</footer>
 </body>
 </html>
