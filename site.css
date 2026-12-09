@@ -69,3 +69,12 @@ summary{font:500 12px var(--mono)!important;text-transform:lowercase;letter-spac
 .foot a{color:var(--ink)}
 nav.scroll{background:var(--bg)!important}nav.scroll a{font:400 12px/1 var(--mono)!important;text-transform:lowercase;letter-spacing:.03em;color:var(--mut)!important}nav.scroll a:hover{color:var(--ink)!important}
 #themebtn{border-left:1px solid var(--line);padding-left:18px!important}
+/* MIDI status: a hardware-style LED. Grey = searching, red = problem, bright green = connected; it flickers on every note. */
+.status{border:1px solid var(--line);border-radius:999px;padding:8px 16px 8px 12px;font:400 12px/1.2 var(--mono)!important;text-transform:lowercase;background:var(--panel)}
+.dot{width:11px!important;height:11px!important;background:#9a9aa0!important;box-shadow:inset 0 -1px 2px #0004}
+.dot.err{background:#e5202e!important;box-shadow:0 0 6px #e5202e88}
+.dot.on{background:#19ff6a!important;box-shadow:0 0 4px #19ff6a,0 0 12px #19ff6aaa,0 0 22px #19ff6a66;animation:ledon .6s ease-out}
+.status:has(.dot.on){border-color:#19c95a;color:var(--ink)}
+.dot.on.hit{background:#c8ffd9!important;box-shadow:0 0 6px #19ff6a,0 0 18px #19ff6a,0 0 34px #19ff6a99}
+@keyframes ledon{0%{transform:scale(.6);opacity:.3}60%{transform:scale(1.25)}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.dot.on{animation:none}}

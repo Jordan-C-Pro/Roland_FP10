@@ -225,7 +225,7 @@ function noteOn(n,v,t){
 function noteOff(n){held.delete(n);drawKb()}
 
 function onMsg(e){
-  const [st,d1,d2]=e.data,cmd=st&0xf0,t=e.timeStamp||performance.now();
+  const [st,d1,d2]=e.data,cmd=st&0xf0,t=e.timeStamp||performance.now();if((st&0xf0)===0x90&&d2>0){const dt=document.getElementById('dot');dt.classList.add('hit');clearTimeout(dt._h);dt._h=setTimeout(()=>dt.classList.remove('hit'),70)}
   if(cmd===0x90&&d2>0)noteOn(d1,d2,t);else if(cmd===0x80||(cmd===0x90&&d2===0))noteOff(d1);
 }
 function setStat(cls,txt){$('dot').className='dot '+cls;$('stat').textContent=txt}
