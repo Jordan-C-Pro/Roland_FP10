@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FP-10 meespelen</title>
+<meta name="claude:search" content="Een oefenpagina voor piano via MIDI met akkoordnamen, dynamiekdoelen en een overzicht per maat na het spelen: sleep bladmuziek (MusicXML) erin, speel mee op een digitale piano en de pagina wacht tot je de juiste noten speelt. Goede noten kleuren groen, foute rood, en via de vingerzetting in de partituur toont de pagina hoe hard elke vinger aanslaat, met een rode waarschuwing als de pink buiten de marge valt. Lijkt op een play-along of score-follower met velocity-analyse.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rustig oefeninstrument, precies, zonder franje
+   IDEA: een lessenaar: het blad papier staat boven het klavier en reageert op wat je speelt
+   PICTURE: de bladmuziek zelf op een wit vel, met meelopende cursor en gekleurde noten; klavier eronder
+   COLOUR and TYPE: ebbenzwart en ivoor, rood van pianovilt voor fouten en pink, groen voor goed; Inter Tight cijfers
+   LAYOUT: vel bovenaan op volle breedte, klavier eronder, dan stap, vingers en geschiedenis */
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f5,#0f0f11);--ink:light-dark(#16161a,#f1f0ec);--mut:light-dark(#5e5e67,#a3a2a8);--line:light-dark(#dcdbe0,#2a2a30);--panel:light-dark(#ffffff,#18181c);--felt:light-dark(#c4122f,#ff5566);--ivory:light-dark(#ffffff,#ecebe6);--ebony:light-dark(#1a1a1d,#050506);--ok:light-dark(#1d7a4e,#5fd39a);--exp:light-dark(#f2c94c,#e0b53a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.k b{font-family:"Inter Tight",Inter,sans-serif}
+h1{font-size:clamp(26px,3.6vw,38px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:21px;margin:0 0 12px;font-weight:700}
+.band{padding:clamp(18px,2.6vw,36px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+.status{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}.dot.on{background:var(--ok)}.dot.err{background:var(--felt)}
+.note{font-size:14px;color:var(--mut);margin:6px 0 0}
+.warn{background:var(--panel);border-left:3px solid var(--felt);padding:12px 16px;margin-top:12px;font-size:15px;display:none}
+.sheet{position:relative;background:#fff;color:#111;border-radius:6px;margin-top:16px;min-height:240px;box-shadow:0 1px 0 var(--line),0 12px 30px -18px rgba(0,0,0,.35);overflow:hidden}
+.sheet.drag{outline:3px dashed var(--felt);outline-offset:-10px}
+#osmd{max-height:min(62vh,640px);overflow-y:auto;padding:4px 0}
+.drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#444}
+.drop b{display:block;font-family:"Inter Tight";font-size:22px;color:#111;margin-bottom:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px;font-size:14px}
+label{display:flex;gap:8px;align-items:center}
+select,input[type=number]{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:44px}
+input[type=number]{width:5em}
+button,.btn{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+.pri{background:var(--felt)!important;border-color:var(--felt)!important;color:#fff!important}
+.btn input{display:none}
+:focus-visible{outline:3px solid var(--felt);outline-offset:2px}
+.fig{position:relative;height:clamp(200px,26vw,300px);margin-top:14px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.alarm{display:none;margin-top:14px;padding:14px 18px;border-radius:8px;background:var(--felt);color:#fff;font-size:18px;font-weight:600}
+.alarm.on{display:block;animation:pulse .5s ease-out}
+@keyframes pulse{from{transform:scale(1.02)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.alarm.on{animation:none}}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px;margin-bottom:14px}
+.k{border-top:1px solid var(--line);padding-top:6px}
+.k b{display:block;font-size:clamp(28px,4vw,40px);line-height:1;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k span{font-size:13px;color:var(--mut)}
+.rows{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:2.8em 5.2em minmax(0,1fr) 2.4em 4em;gap:10px;align-items:center;font-variant-numeric:tabular-nums;font-size:15px}
+.track{position:relative;height:22px;background:var(--panel);border:1px solid var(--line);border-radius:4px}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--mut)}
+.fill.ok{background:var(--ok)}.fill.bad{background:var(--felt)}
+.mean{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.num{text-align:right;white-space:nowrap}.dim{color:var(--mut)}
+.fin{white-space:nowrap}.guess{color:var(--mut);font-style:italic}
+.empty{color:var(--mut);padding:8px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mut);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+td.badc{color:var(--felt);font-weight:600}
+.done{display:none;margin-top:14px;padding:14px 18px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:16px}
+.ov{display:none;margin-top:14px;padding:18px;border-radius:8px;background:var(--panel);border:1px solid var(--line)}
+.ov p{margin:0 0 10px;font-size:16px}
+.chn{text-align:left!important;white-space:normal}
+button.sm{min-height:36px;font-size:13px;padding:0 10px}
+.dyntab{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0}.dyntab i{font-weight:700;width:2em}
+details{margin-top:22px;font-size:15px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:2.6em 4.4em minmax(0,1fr) 2.2em 3.6em;font-size:14px}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+  <div class="top">
+    <div><h1>Speel mee, zie elke vinger</h1>
+    <p class="note">Sleep een MusicXML-bestand op het vel. De pagina wacht tot je de juiste noten speelt en meet per vinger hoe hard je aanslaat. <a href="uitleg.html" style="color:var(--felt);font-weight:600">Uitleg van alles</a> · <a href="aanslagmeter.html" style="color:var(--felt);font-weight:600">Aanslagmeter</a></p></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="stat">MIDI wordt gezocht…</span></div>
+  </div>
+  <div class="warn" id="warn"></div>
+  <div class="sheet" id="sheet">
+    <div id="osmd"></div>
+    <div class="drop" id="drop"><div><b>Sleep hier je bladmuziek</b>MusicXML (.musicxml, .xml of .mxl). Bijvoorbeeld een export uit MuseScore.<br>Of laad het oefenstuk hieronder.</div></div>
+  </div>
+  <div class="ctl">
+    <label class="btn">Bestand kiezen<input type="file" id="file" accept=".xml,.musicxml,.mxl"></label>
+    <button type="button" id="ex">Oefenstuk laden</button>
+    <button type="button" id="restart">Opnieuw</button>
+    <button type="button" id="skip">Stap overslaan</button>
+    <button type="button" id="auto">Speel stap (demo)</button>
+  </div>
+  <div class="alarm" id="alarm" role="alert"></div>
+  <div class="done" id="done"></div>
+  <section class="ov" id="ov"><h2>Overzicht per maat</h2><p id="ovtxt"></p>
+    <div class="scroll"><table><thead><tr><th>Maat</th><th>Akkoorden</th><th>Fout</th><th>Pink</th><th>Niet tegelijk</th><th>Dynamiek</th><th>Gem. tijdsverschil</th><th></th></tr></thead><tbody id="ovtb"></tbody></table></div></section>
+  <div class="fig"><svg id="kb" role="img" aria-label="Klavier met verwachte noten en velocity"></svg></div>
+  <div class="ctl">
+    <label>Marge <input type="number" id="mg" min="1" max="127" value="15"> velocity</label>
+    <label>Akkoordvenster <input type="number" id="win" min="5" max="500" step="5" value="40"> ms</label>
+    <label>Dynamiekmarge <input type="number" id="dm" min="1" max="127" value="15"></label>
+    <label>Waarschuw voor <select id="who"><option value="5">alleen de pink</option><option value="all">alle vingers</option></select></label>
+    <label>Bereik <select id="range"><option value="21-108">A0 tot C8</option><option value="36-96">C2 tot C7</option><option value="48-84">C3 tot C6</option></select></label>
+  </div>
+  <p class="note">Groene band: je doelzone per hand (gemiddelde van je andere vingers, plus of min de marge). Een balk wordt rood zodra hij erbuiten valt. Geel op het klavier: wat je nu moet spelen, met de vinger erop. Zonder piano: toetsen Z tot M (C3 tot B3) en Q tot U (C4 tot B4) van je toetsenbord, of de demoknop.</p>
+</div></header>
+
+<main class="band"><div class="wrap grid">
+  <section>
+    <h2 id="sth">Huidige stap</h2>
+    <p class="note" id="want" style="margin:-6px 0 12px"></p>
+    <div class="figs">
+      <div class="k"><b id="fv">–</b><span>verschil in velocity, vorige stap</span></div>
+      <div class="k"><b id="ft">–</b><span>tijdsverschil, vorige stap</span></div>
+      <div class="k"><b id="fe">0</b><span>foute noten</span></div>
+    </div>
+    <div class="rows" id="rows"><div class="empty">Laad bladmuziek of speel vrij.</div></div>
+    <p class="note">Zwarte streep: gemiddelde van de andere vingers van die hand. Cursief: vinger gegokt omdat de partituur geen vingerzetting heeft.</p>
+  </section>
+  <section>
+    <h2>Aanslag per vinger</h2>
+    <div class="scroll"><table><thead><tr><th>Vinger</th><th>Rechts</th><th>Links</th></tr></thead><tbody id="ft2"></tbody></table></div>
+    <p class="note">Gemiddelde velocity per vinger over dit stuk, met tussen haakjes het aantal noten. Rood: meer dan de marge onder of boven het gemiddelde van die hand.</p>
+    <div class="ctl"><button type="button" id="copy">Kopieer noten als CSV</button><span id="msg" class="dim"></span></div>
+  </section>
+</div>
+<div class="wrap"><details><summary>Hoe het werkt en wat het niet kan</summary>
+<p>De bladmuziek wordt getekend met OpenSheetMusicDisplay. Bij elke stap verzamelt de pagina welke noten er moeten klinken, met de vingerzetting die in de MusicXML staat. Speel je die noten, dan worden ze groen (of rood als de aanslag buiten de marge valt) en gaat de cursor verder. Een verkeerde noot telt als fout. Overgebonden noten hoef je niet opnieuw aan te slaan.</p>
+<p>MIDI weet niet met welke vinger je speelt. De pagina neemt aan dat je de vingerzetting uit de partituur volgt. Staat die er niet in, dan gokt hij: in de rechterhand is de hoogste noot van een akkoord de pink, in de linkerhand de laagste. Notenbalk 1 geldt als rechterhand en notenbalk 2 als linkerhand.</p>
+<p>Noten van één stap hoeven niet exact tegelijk te komen: binnen het akkoordvenster (standaard 40 ms) tellen ze als gelijktijdig. Komt de laatste noot later, dan krijg je een melding "niet tegelijk", maar dat telt nooit als foute noot. De volgorde maakt ook niet uit.</p>
+<p>Dynamiek: staat er pp, p, mp, mf, f of ff in de bladmuziek, dan tekent de pagina een gestippeld kader met die markering. Het gemiddelde van elke hand moet daarbinnen vallen. Welke velocity bij welke markering hoort, verschilt per piano en per Key Touch-stand. Stel het hieronder af.</p>
+<div class="dyntab" id="dyntab"></div>
+<p>Ritme en tempo worden nog niet gecontroleerd: je mag zo langzaam spelen als je wilt. De pinkwaarschuwing vergelijkt met de andere vingers van dezelfde hand in hetzelfde akkoord, of bij losse noten met je laatste acht noten van die hand. </p>
+</details></div></main>
+
+<script type="text/plain" id="demo-xml"><?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0"><work><work-title>Akkoordoefening in C</work-title></work>
+<part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">
+<measure number="1">
+<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>
+<direction placement="below"><direction-type><dynamics><mf/></dynamics></direction-type><staff>1</staff></direction>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>half</type><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note><note><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>half</type><staff>1</staff><notations><technical><fingering>3</fingering></technical></notations></note><note><chord/><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>half</type><staff>1</staff><notations><technical><fingering>5</fingering></technical></notations></note>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>half</type><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note><note><chord/><pitch><step>F</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>half</type><staff>1</staff><notations><technical><fingering>3</fingering></technical></notations></note><note><chord/><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>half</type><staff>1</staff><notations><technical><fingering>5</fingering></technical></notations></note>
+<backup><duration>4</duration></backup>
+<note><pitch><step>C</step><octave>3</octave></pitch><duration>2</duration><voice>5</voice><type>half</type><staff>2</staff><notations><technical><fingering>5</fingering></technical></notations></note><note><chord/><pitch><step>G</step><octave>3</octave></pitch><duration>2</duration><voice>5</voice><type>half</type><staff>2</staff><notations><technical><fingering>1</fingering></technical></notations></note>
+<note><pitch><step>F</step><octave>2</octave></pitch><duration>2</duration><voice>5</voice><type>half</type><staff>2</staff><notations><technical><fingering>5</fingering></technical></notations></note><note><chord/><pitch><step>C</step><octave>3</octave></pitch><duration>2</duration><voice>5</voice><type>half</type><staff>2</staff><notations><technical><fingering>1</fingering></technical></notations></note>
+</measure>
+<measure number="2">
+<note><pitch><step>B</step><octave>3</octave></pitch><duration>2</duration><voice>1</voice><type>half</type><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note><note><chord/><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>half</type><staff>1</staff><notations><technical><fingering>2</fingering></technical></notations></note><note><chord/><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>half</type><staff>1</staff><notations><technical><fingering>5</fingering></technical></notations></note>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>half</type><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note><note><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>half</type><staff>1</staff><notations><technical><fingering>3</fingering></technical></notations></note><note><chord/><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>half</type><staff>1</staff><notations><technical><fingering>5</fingering></technical></notations></note>
+<backup><duration>4</duration></backup>
+<note><pitch><step>G</step><octave>2</octave></pitch><duration>2</duration><voice>5</voice><type>half</type><staff>2</staff><notations><technical><fingering>5</fingering></technical></notations></note><note><chord/><pitch><step>D</step><octave>3</octave></pitch><duration>2</duration><voice>5</voice><type>half</type><staff>2</staff><notations><technical><fingering>1</fingering></technical></notations></note>
+<note><pitch><step>C</step><octave>3</octave></pitch><duration>2</duration><voice>5</voice><type>half</type><staff>2</staff><notations><technical><fingering>5</fingering></technical></notations></note><note><chord/><pitch><step>G</step><octave>3</octave></pitch><duration>2</duration><voice>5</voice><type>half</type><staff>2</staff><notations><technical><fingering>1</fingering></technical></notations></note>
+</measure>
+<measure number="3">
+<direction placement="below"><direction-type><dynamics><p/></dynamics></direction-type><staff>1</staff></direction>
+<note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type><staff>1</staff><notations><technical><fingering>3</fingering></technical></notations></note>
+<note><pitch><step>F</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type><staff>1</staff><notations><technical><fingering>4</fingering></technical></notations></note>
+<note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type><staff>1</staff><notations><technical><fingering>5</fingering></technical></notations></note>
+<note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type><staff>1</staff><notations><technical><fingering>3</fingering></technical></notations></note>
+<backup><duration>4</duration></backup>
+<note><pitch><step>C</step><octave>3</octave></pitch><duration>4</duration><voice>5</voice><type>whole</type><staff>2</staff><notations><technical><fingering>5</fingering></technical></notations></note><note><chord/><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><voice>5</voice><type>whole</type><staff>2</staff><notations><technical><fingering>1</fingering></technical></notations></note>
+</measure>
+<measure number="4">
+<direction placement="below"><direction-type><dynamics><f/></dynamics></direction-type><staff>1</staff></direction>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note><note><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><technical><fingering>3</fingering></technical></notations></note><note><chord/><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><technical><fingering>5</fingering></technical></notations></note>
+<backup><duration>4</duration></backup>
+<note><pitch><step>C</step><octave>3</octave></pitch><duration>4</duration><voice>5</voice><type>whole</type><staff>2</staff><notations><technical><fingering>5</fingering></technical></notations></note><note><chord/><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><voice>5</voice><type>whole</type><staff>2</staff><notations><technical><fingering>1</fingering></technical></notations></note>
+<barline location="right"><bar-style>light-heavy</bar-style></barline>
+</measure>
+</part></score-partwise></script>
+<script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@2.3.1/build/opensheetmusicdisplay.min.js"></script>
+<script>
+{
+const NM=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],WH=[0,2,4,5,7,9,11];
+const FN=['','duim','wijsvinger','middelvinger','ringvinger','pink'];
+const nn=m=>NM[m%12]+(Math.floor(m/12)-1);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const svg=$('kb');
+const held=new Map();
+let osmd=null,exp=[],got=new Map(),wrong=0,stepNo=0,lastShown=null,flash=null,finished=false;
+let log=[];  // {step,n,v,dt,hand,f,guess,dev,bad}
+let dynTL=[],curDyn={R:null,L:null},curMeasure=0,stepWrong=0,steps=[];
+const DYN=['ppp','pp','p','mp','mf','f','ff','fff'],DYNDEF=[20,32,45,60,75,90,105,118];
+let dynV={};try{dynV=JSON.parse(localStorage.getItem('fp10dyn')||'{}')}catch(e){}
+DYN.forEach((d,i)=>{if(!(dynV[d]>0))dynV[d]=DYNDEF[i]});
+const QUAL=[['',[0,4,7]],['m',[0,3,7]],['dim',[0,3,6]],['aug',[0,4,8]],['sus2',[0,2,7]],['sus4',[0,5,7]],['7',[0,4,7,10]],['maj7',[0,4,7,11]],['m7',[0,3,7,10]],['m7b5',[0,3,6,10]],['dim7',[0,3,6,9]],['6',[0,4,7,9]],['m6',[0,3,7,9]],['add9',[0,2,4,7]],['5',[0,7]]];
+function chordName(ns){
+  if(!ns.length)return '';ns=[...ns].sort((a,b)=>a-b);if(ns.length===1)return '';
+  const bass=ns[0]%12,pcs=[...new Set(ns.map(n=>n%12))];
+  if(pcs.length===1)return NM[bass]+' (octaaf)';
+  for(const [q,iv] of QUAL)for(const r of pcs){const set=iv.map(i=>(r+i)%12);if(set.length===pcs.length&&set.every(p=>pcs.includes(p)))return NM[r]+q+(r!==bass?'/'+NM[bass]:'')}
+  if(pcs.length===2){const I=['','kl. secunde','gr. secunde','kl. terts','gr. terts','kwart','tritonus','kwint','kl. sext','gr. sext','kl. septiem','gr. septiem'];return I[(pcs[1]-pcs[0]+12)%12]||''}
+  return pcs.map(p=>NM[p]).join('-');
+}
+function buildDyn(){
+  dynTL=[];
+  try{for(const m of osmd.Sheet.SourceMeasures)(m.StaffLinkedExpressions||[]).forEach((list,st)=>{for(const me of list||[]){const d=me.InstantaneousDynamic;if(!d)continue;const t=String(d.DynamicExpression||'').trim();if(DYN.includes(t))dynTL.push({ts:me.AbsoluteTimestamp.RealValue,st,d:t})}})}catch(e){}
+  dynTL.sort((a,b)=>a.ts-b.ts);
+}
+function dynAt(st,ts){let d=null;for(const x of dynTL){if(x.ts>ts+1e-9)break;if(x.st===st)d=x.d}
+  if(d==null&&st!==0)for(const x of dynTL){if(x.ts>ts+1e-9)break;if(x.st===0)d=x.d}return d}
+
+const num=(id,d)=>{const v=+$(id).value;return v>0?v:d};
+if(innerWidth<700)$('range').value='48-84';else if(innerWidth<1000)$('range').value='36-96';
+
+// ---------- doelzone ----------
+// referentie per hand: gemiddelde van de niet-pink noten in deze stap, anders je laatste 12 niet-pink noten
+function refFor(h){
+  const cur=exp.filter(e=>e.hand===h&&e.f!==5&&got.has(e.n)).map(e=>got.get(e.n).v);
+  if(cur.length)return cur.reduce((a,b)=>a+b,0)/cur.length;
+  if(!osmd&&lastShown&&lastShown.length>1)return null;
+  const prev=log.filter(l=>l.hand===h&&l.f!==5).slice(-12).map(l=>l.v);
+  return prev.length>=2?prev.reduce((a,b)=>a+b,0)/prev.length:null;
+}
+// ---------- klavier ----------
+function drawKb(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const [lo,hi]=$('range').value.split('-').map(Number);
+  const whites=[];for(let m=lo;m<=hi;m++)if(WH.includes(m%12))whites.push(m);
+  const ww=W/whites.length,kh=Math.min(H*.45,ww*6.2),ky=H-kh,bh=ky-22,bw=ww*.62;
+  const xOf=m=>WH.includes(m%12)?whites.indexOf(m)*ww+ww/2:whites.indexOf(m+1)*ww;
+  const want=new Map(exp.map(e=>[e.n,e]));
+  const show=new Map();
+  if(lastShown&&!got.size)for(const x of lastShown)show.set(x.n,x);
+  for(const [n,x] of got){const e=exp.find(q=>q.n===n);show.set(n,{n,v:x.v})}
+  for(const [n,v] of held)if(!show.has(n))show.set(n,{n,v});
+  const kcol=(m,white)=>held.has(m)?(flash===m?'var(--felt)':'var(--ok)'):want.has(m)&&!got.has(m)?'var(--exp)':white?'var(--ivory)':'var(--ebony)';
+  let s='';
+  for(let i=1;i<=4;i++){const y=ky-bh*i/4;s+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="2 4"/>`}
+  s+=`<text x="2" y="${ky-bh+12}" font-size="11" style="fill:var(--mut)">127</text>`;
+  for(const [i,m] of whites.entries()){s+=`<rect x="${i*ww+.5}" y="${ky}" width="${ww-1}" height="${kh}" rx="2" style="fill:${kcol(m,true)};stroke:var(--line)"/>`;
+    if(m%12===0&&ww>9&&!want.has(m))s+=`<text x="${i*ww+ww/2}" y="${H-6}" font-size="${Math.min(11,ww*.55)}" text-anchor="middle" style="fill:var(--mut)">C${m/12-1}</text>`}
+  for(let m=lo;m<=hi;m++)if(!WH.includes(m%12)){const x=xOf(m),bk=ww*.6;s+=`<rect x="${x-bk/2}" y="${ky}" width="${bk}" height="${kh*.62}" rx="2" style="fill:${kcol(m,false)}"/>`}
+  for(const e of exp){if(e.n<lo||e.n>hi||!e.f)continue;const bl=!WH.includes(e.n%12);s+=`<text x="${xOf(e.n)}" y="${ky+(bl?kh*.55:kh-8)}" font-size="${Math.min(14,ww*.7)}" font-weight="700" text-anchor="middle" style="fill:${bl?'#111':'#111'}">${e.f}</text>`}
+  const mg=num('mg',15),who=$('who').value,yv=v=>ky-4-bh*v/127;
+  if(!(osmd&&finished))for(const h of ['R','L']){const r=refFor(h);if(r==null)continue;
+    const ks=exp.filter(e=>e.hand===h).map(e=>e.n);let a=lo,b=hi;if(ks.length){a=Math.max(lo,Math.min(...ks)-3);b=Math.min(hi,Math.max(...ks)+3)}else if(osmd&&!finished)continue;
+    const x0=xOf(a)-ww/2,x1=xOf(b)+ww/2,top=yv(Math.min(127,r+mg)),bot=yv(Math.max(0,r-mg));
+    s+=`<rect x="${x0}" y="${top}" width="${x1-x0}" height="${bot-top}" style="fill:var(--ok)" fill-opacity=".16"/><line x1="${x0}" x2="${x1}" y1="${yv(r)}" y2="${yv(r)}" stroke="var(--ok)" stroke-dasharray="5 3"/>`;
+    if(osmd)s+=`<text x="${x0+4}" y="${top-4}" font-size="11" font-weight="600" style="fill:var(--ok)">doel ${h==='R'?'rechts':'links'}</text>`}
+  if(osmd&&!finished)for(const h of ['R','L']){const d=curDyn[h];if(!d)continue;const ks=exp.filter(e=>e.hand===h).map(e=>e.n);if(!ks.length)continue;
+    const tv=dynV[d],dm=num('dm',15),a=Math.max(lo,Math.min(...ks)-3),b=Math.min(hi,Math.max(...ks)+3),x0=xOf(a)-ww/2,x1=xOf(b)+ww/2,top=yv(Math.min(127,tv+dm)),bot=yv(Math.max(0,tv-dm));
+    s+=`<rect x="${x0}" y="${top}" width="${x1-x0}" height="${bot-top}" fill="none" stroke="var(--ink)" stroke-dasharray="3 3" stroke-opacity=".6"/><text x="${x1-4}" y="${top-4}" font-size="13" font-style="italic" font-weight="700" text-anchor="end" style="fill:var(--ink)">${d}</text>`}
+  for(const [n,x] of show){if(n<lo||n>hi||!x.v)continue;const cx=xOf(n),h=Math.max(2,bh*x.v/127);
+    const e=exp.find(q=>q.n===n),live=got.has(n)&&e;let bad=x.bad;
+    if(live){const r=refFor(e.hand);bad=r!=null&&Math.abs(x.v-r)>mg&&(who==='all'||e.f===5)}
+    s+=`<rect x="${cx-bw/2}" y="${ky-4-h}" width="${bw}" height="${h}" rx="2" style="fill:${bad?'var(--felt)':'var(--ok)'}" fill-opacity="${(.4+.6*x.v/127).toFixed(2)}"/>`;
+    if(ww>11)s+=`<text x="${cx}" y="${ky-8-h}" font-size="${Math.min(13,ww*.75)}" text-anchor="middle" font-weight="600" style="fill:var(--ink)">${x.v}</text>`}
+  svg.innerHTML=s;
+}
+
+// ---------- bladmuziek ----------
+function initOsmd(){
+  if(osmd)return osmd;
+  if(!window.opensheetmusicdisplay){warn('De notenbibliotheek kon niet laden. Controleer je internetverbinding en herlaad de pagina.');return null}
+  osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay($('osmd'),{autoResize:true,backend:'svg',drawTitle:true,followCursor:true,drawPartNames:false,newSystemFromXML:true});
+  return osmd;
+}
+async function loadScore(content,name){
+  const o=initOsmd();if(!o)return;
+  try{await o.load(content)}catch(e){warn('Dit bestand kon niet als MusicXML gelezen worden ('+esc(e.message||e)+'). Exporteer het in MuseScore via Bestand, Exporteren, MusicXML.');return}
+  $('drop').style.display='none';
+  o.render();
+  o.cursor.show();o.cursor.reset();
+  buildDyn();resetRun();
+  $('warn').style.display='none';
+  readStep();renderFingers();
+}
+function readStep(){
+  exp=[];got=new Map();
+  const c=osmd.cursor;
+  while(!c.iterator.EndReached){
+    const notes=c.NotesUnderCursor()||[],gns=c.GNotesUnderCursor()||[];
+    for(const n of notes){
+      if(n.isRest()||n.halfTone==null)continue;
+      if(n.NoteTie&&n.NoteTie.StartNote&&n.NoteTie.StartNote!==n)continue;
+      const m=n.halfTone+12;if(exp.some(e=>e.n===m))continue;
+      let staff=0;try{staff=n.ParentStaffEntry.ParentStaff.idInMusicSheet}catch(e){}
+      const fv=n.Fingering&&n.Fingering.value?parseInt(String(n.Fingering.value).match(/[1-5]/)?.[0]):NaN;
+      exp.push({n:m,hand:staff===0?'R':'L',f:fv||0,guess:!fv,src:n,gn:gns.find(g=>g.sourceNote===n)});
+    }
+    if(exp.length)break;
+    c.next();
+  }
+  if(c.iterator.EndReached&&!exp.length){finish();return}
+  // vinger gokken waar de partituur niets zegt
+  for(const h of ['R','L']){const hs=exp.filter(e=>e.hand===h).sort((a,b)=>a.n-b.n);if(!hs.length)continue;
+    const top=hs[hs.length-1],bot=hs[0];
+    for(const e of hs)if(e.guess){if(hs.length===1)e.f=0;else if(e===(h==='R'?top:bot))e.f=5;else if(e===(h==='R'?bot:top))e.f=1;}}
+  stepNo++;stepWrong=0;
+  curMeasure=c.iterator.CurrentMeasureIndex;
+  const ts=c.iterator.CurrentSourceTimestamp?c.iterator.CurrentSourceTimestamp.RealValue:0;
+  curDyn={R:dynAt(0,ts),L:dynAt(1,ts)};
+  const cn=chordName(exp.map(e=>e.n));
+  const mno=(osmd.Sheet.SourceMeasures[curMeasure]||{}).MeasureNumber??curMeasure+1;
+  $('sth').textContent='Stap '+stepNo+', maat '+mno+(cn?': '+cn:'')+(curDyn.R?' · '+curDyn.R:'');
+  $('want').textContent='Speel '+[...exp].sort((a,b)=>a.n-b.n).map(e=>nn(e.n)).join(' ');
+  renderRows();drawKb();
+}
+function paint(e,color){
+  try{e.src.NoteheadColor=color}catch(x){}
+  try{const g=e.gn||osmd.cursor.GNotesUnderCursor().find(g=>g.sourceNote===e.src);
+    const hs=g.getNoteheadSVGs()||[],one=hs.length>1&&hs[g.vfnoteIndex]?[hs[g.vfnoteIndex]]:hs;
+    for(const el of one){el.setAttribute('fill',color);el.querySelectorAll('path').forEach(p=>{p.setAttribute('fill',color);p.setAttribute('stroke',color)})}}catch(x){}
+}
+
+// ---------- beoordeling ----------
+function evaluate(){
+  const mg=num('mg',15),who=$('who').value,rows=exp.map(e=>({...e,...got.get(e.n)}));
+  const t0=Math.min(...rows.map(r=>r.t));
+  const alarms=[];
+  for(const r of rows){
+    const same=rows.filter(o=>o.hand===r.hand&&o!==r);
+    let ref=null;
+    if(same.length)ref=same.reduce((a,o)=>a+o.v,0)/same.length;
+    else{const prev=log.filter(l=>l.hand===r.hand&&l.f!==r.f).slice(-8);if(prev.length>=3)ref=prev.reduce((a,o)=>a+o.v,0)/prev.length}
+    r.ref=ref;r.dev=ref==null?null:Math.round(r.v-ref);
+    r.bad=r.dev!=null&&Math.abs(r.dev)>mg&&(who==='all'||r.f===5);
+    if(r.bad)alarms.push(`${FN[r.f]||'vinger'} ${r.hand==='R'?'rechts':'links'} (${nn(r.n)}) is ${Math.abs(r.dev)} ${r.dev<0?'te zacht':'te hard'}`);
+    log.push({step:stepNo,n:r.n,v:r.v,dt:+(r.t-t0).toFixed(1),hand:r.hand,f:r.f,guess:r.guess,dev:r.dev,bad:r.bad});
+    paint(r,r.bad?'#c4122f':'#1d7a4e');
+  }
+  const t1=Math.max(...rows.map(r=>r.t)),win=num('win',40);
+  if(rows.length>1&&t1-t0>win){const f=rows.find(r=>r.t===t0),l=rows.find(r=>r.t===t1);alarms.push(`Niet tegelijk: ${nn(l.n)} kwam ${(t1-t0).toFixed(0)} ms na ${nn(f.n)} (venster ${win} ms)`)}
+  rows.forEach(r=>r.off=r.t-t0);
+  let dynMiss=0;const dm=num('dm',15);
+  for(const h of ['R','L']){const d=curDyn[h],hr=rows.filter(r=>r.hand===h);if(!d||!hr.length)continue;
+    const m=hr.reduce((a,r)=>a+r.v,0)/hr.length,tv=dynV[d];
+    if(Math.abs(m-tv)>dm){dynMiss++;alarms.push(`${h==='R'?'Rechterhand':'Linkerhand'} gemiddeld ${m.toFixed(0)}, ${d} vraagt ongeveer ${tv} (${m<tv?'te zacht':'te hard'})`)}}
+  steps.push({m:curMeasure,wrong:stepWrong,pink:rows.filter(r=>r.bad).length,late:rows.length>1&&t1-t0>win?1:0,dyn:dynMiss,dt:t1-t0,k:rows.length,name:chordName(rows.map(r=>r.n))});
+  const a=$('alarm');a.classList.remove('on');if(alarms.length){a.textContent=alarms.join('. ')+'.';void a.offsetWidth;a.classList.add('on')}
+  lastShown=rows;showStats(rows,t0);renderFingers();
+}
+function showStats(rows,t0){
+  const v=rows.map(r=>r.v),multi=rows.length>1;
+  $('fv').textContent=multi?Math.max(...v)-Math.min(...v):'–';
+  const dt=Math.max(...rows.map(r=>r.t))-t0;$('ft').textContent=multi?dt.toFixed(0)+' ms':'–';$('ft').style.color=multi&&osmd&&dt>num('win',40)?'var(--felt)':'';
+  renderRows(rows);
+}
+function renderRows(rows){
+  const t0=got.size?Math.min(...[...got.values()].map(g=>g.t)):0,mg=num('mg',15),who=$('who').value;
+  const list=(rows||exp.map(e=>{const g=got.get(e.n),r={...e,...(g||{})};if(g){const ref=refFor(e.hand);r.ref=ref;r.off=g.t-t0;r.bad=ref!=null&&Math.abs(g.v-ref)>mg&&(who==='all'||e.f===5)}return r})).slice().sort((a,b)=>b.n-a.n);
+  if(!list.length){$('rows').innerHTML='<div class="empty">Laad bladmuziek of speel vrij.</div>';return}
+  $('rows').innerHTML=list.map(r=>`<div class="row"><span>${nn(r.n)}</span><span class="fin ${r.guess?'guess':''}">${r.hand?(r.hand==='R'?'R':'L')+(r.f?r.f+' '+(r.f===5?'pink':r.f===1?'duim':''):' ?'):''}</span><div class="track">${r.v?`<div class="fill ${r.bad?'bad':'ok'}" style="width:${(r.v/127*100).toFixed(1)}%"></div>`:''}${r.ref!=null?`<div class="mean" style="left:${(r.ref/127*100).toFixed(1)}%"></div>`:''}</div><span class="num">${r.v||'–'}</span><span class="num dim">${r.off!=null?'+'+r.off.toFixed(0)+' ms':''}</span></div>`).join('');
+}
+function renderFingers(){
+  const mg=num('mg',15);
+  const cell=h=>f=>{const a=log.filter(l=>l.hand===h&&l.f===f);if(!a.length)return '<td class="dim">–</td>';
+    const all=log.filter(l=>l.hand===h&&l.f&&l.f!==f),m=a.reduce((s,l)=>s+l.v,0)/a.length,ref=all.length?all.reduce((s,l)=>s+l.v,0)/all.length:m;
+    return `<td class="${Math.abs(m-ref)>mg?'badc':''}">${m.toFixed(0)} <span class="dim">(${a.length})</span></td>`};
+  $('ft2').innerHTML=[1,2,3,4,5].map(f=>`<tr><td>${f} ${FN[f]}</td>${cell('R')(f)}${cell('L')(f)}</tr>`).join('');
+}
+function finish(){
+  finished=true;exp=[];drawKb();
+  const pink=log.filter(l=>l.f===5),bad=log.filter(l=>l.bad).length;
+  $('sth').textContent='Klaar';$('want').textContent='';
+  $('done').style.display='block';
+  overview();
+  $('done').textContent=`Klaar: ${stepNo} stappen, ${log.length} noten, ${wrong} foute noten, ${bad} waarschuwingen.`+(pink.length?` Je pink sloeg gemiddeld ${(pink.reduce((s,l)=>s+(l.dev||0),0)/pink.length).toFixed(0)} aan ten opzichte van je andere vingers.`:'')+' Het overzicht per maat staat hieronder, en de maten zijn gekleurd in de bladmuziek.';
+}
+function measStats(){
+  const M=new Map();
+  for(const st of steps){const x=M.get(st.m)||{m:st.m,steps:0,notes:0,wrong:0,pink:0,late:0,dyn:0,dt:0,chords:[]};
+    x.steps++;x.notes+=st.k;x.wrong+=st.wrong;x.pink+=st.pink;x.late+=st.late;x.dyn+=st.dyn;x.dt+=st.dt;if(st.name&&!x.chords.includes(st.name))x.chords.push(st.name);M.set(st.m,x)}
+  for(const x of M.values()){x.score=x.wrong*2+x.pink*2+x.late+x.dyn;x.dt/=x.steps}
+  return [...M.values()].sort((a,b)=>a.m-b.m);
+}
+const mnum=i=>(osmd.Sheet.SourceMeasures[i]||{}).MeasureNumber??i+1;
+function overview(){
+  const L=measStats();if(!L.length){$('ov').style.display='none';return}
+  $('ov').style.display='block';
+  const worst=L.filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3);
+  $('ovtxt').textContent=worst.length?'Oefen vooral '+worst.map(x=>{const p=[];if(x.wrong)p.push(x.wrong+' fout');if(x.pink)p.push(x.pink+'× pink');if(x.late)p.push(x.late+'× niet tegelijk');if(x.dyn)p.push(x.dyn+'× dynamiek');return 'maat '+mnum(x.m)+' ('+p.join(', ')+')'}).join(', ')+'.':'Geen enkele maat met fouten of waarschuwingen. Netjes.';
+  $('ovtb').innerHTML=L.map(x=>`<tr><td>${mnum(x.m)}</td><td class="chn">${esc(x.chords.slice(0,4).join(', '))}</td><td class="${x.wrong?'badc':''}">${x.wrong}</td><td class="${x.pink?'badc':''}">${x.pink}</td><td class="${x.late?'badc':''}">${x.late}</td><td class="${x.dyn?'badc':''}">${x.dyn}</td><td>${x.dt.toFixed(0)} ms</td><td><button type="button" class="sm" data-m="${x.m}">Oefen vanaf hier</button></td></tr>`).join('');
+  shadeMeasures(L);
+}
+function shadeMeasures(L){
+  document.querySelectorAll('#osmd .ovl').forEach(e=>e.remove());
+  if(!L)return;const mx=Math.max(1,...L.map(x=>x.score));
+  for(const x of L){
+    const gms=(osmd.GraphicSheet.MeasureList[x.m]||[]).filter(Boolean);let bb=null,svgEl=null;
+    for(const gm of gms){try{const g=gm.getSVGGElement();if(!g)continue;const b=g.getBBox();svgEl=svgEl||g.ownerSVGElement;
+      bb=bb?{x:Math.min(bb.x,b.x),y:Math.min(bb.y,b.y),x2:Math.max(bb.x2,b.x+b.width),y2:Math.max(bb.y2,b.y+b.height)}:{x:b.x,y:b.y,x2:b.x+b.width,y2:b.y+b.height}}catch(e){}}
+    if(!bb||!svgEl)continue;
+    const ns='http://www.w3.org/2000/svg',rc=document.createElementNS(ns,'rect');
+    rc.setAttribute('class','ovl');rc.setAttribute('x',bb.x);rc.setAttribute('y',bb.y-4);rc.setAttribute('width',bb.x2-bb.x);rc.setAttribute('height',bb.y2-bb.y+8);rc.setAttribute('rx',4);
+    rc.setAttribute('fill',x.score?'#c4122f':'#1d7a4e');rc.setAttribute('fill-opacity',x.score?(.08+.22*x.score/mx).toFixed(2):'.07');
+    svgEl.insertBefore(rc,svgEl.firstChild);
+  }
+}
+function resetRun(){log=[];wrong=0;stepNo=0;steps=[];finished=false;lastShown=null;$('fe').textContent='0';$('done').style.display='none';$('ov').style.display='none';$('alarm').classList.remove('on');document.querySelectorAll('#osmd .ovl').forEach(e=>e.remove())}
+function clearColors(){try{for(const m of osmd.Sheet.SourceMeasures)for(const c of m.VerticalSourceStaffEntryContainers)for(const se of c.StaffEntries)if(se)for(const ve of se.VoiceEntries)for(const n of ve.Notes)n.NoteheadColor=undefined;osmd.render();osmd.cursor.show()}catch(e){}}
+function startAt(mi){if(!osmd)return;resetRun();clearColors();osmd.cursor.reset();while(!osmd.cursor.iterator.EndReached&&osmd.cursor.iterator.CurrentMeasureIndex<mi)osmd.cursor.next();readStep();renderFingers();$('sheet').scrollIntoView({behavior:'smooth',block:'start'})}
+
+// ---------- vrij spelen (zonder bladmuziek) ----------
+let free=null;
+function freeOn(n,v,t){
+  if(!free||t-free.t0>num('win',40)){free={t0:t,rows:[]}}
+  if(!free.rows.some(r=>r.n===n))free.rows.push({n,v,t});
+  const rows=free.rows;lastShown=rows;
+  rows.forEach(r=>{const o=rows.filter(x=>x!==r);r.ref=o.length?o.reduce((a,x)=>a+x.v,0)/o.length:null;r.bad=false;r.off=r.t-free.t0});
+  $('sth').textContent='Vrij spelen';showStats(rows,free.t0);drawKb();
+}
+
+// ---------- MIDI-invoer ----------
+function noteOn(n,v,t){
+  held.set(n,v);
+  if(!osmd||finished||!exp.length){if(!osmd)freeOn(n,v,t);drawKb();return}
+  const e=exp.find(x=>x.n===n);
+  if(e&&!got.has(n)){got.set(n,{v,t});paint(e,'#1d7a4e');
+    if(got.size===exp.length){evaluate();osmd.cursor.next();setTimeout(()=>{if(!finished)readStep()},0);}
+    else{renderRows();drawKb()}}
+  else if(!e){wrong++;stepWrong++;$('fe').textContent=wrong;flash=n;drawKb();setTimeout(()=>{flash=null;drawKb()},300)}
+}
+function noteOff(n){held.delete(n);drawKb()}
+window.fp10={noteOn,noteOff,get osmd(){return osmd}};
+function onMsg(ev){const [st,d1,d2]=ev.data,cmd=st&0xf0,t=ev.timeStamp||performance.now();
+  if(cmd===0x90&&d2>0)noteOn(d1,d2,t);else if(cmd===0x80||(cmd===0x90&&d2===0))noteOff(d1)}
+function setStat(c,t){$('dot').className='dot '+c;$('stat').textContent=t}
+function warn(h){$('warn').style.display='block';$('warn').innerHTML=h}
+async function connect(){
+  if(!navigator.requestMIDIAccess){setStat('err','Geen Web MIDI in deze browser');warn('Open dit bestand in <b>Chrome</b> of <b>Edge</b> op je computer. Het toetsenbord en de demo werken wel.');return}
+  try{const acc=await navigator.requestMIDIAccess({sysex:false});
+    const scan=()=>{const ins=[...acc.inputs.values()];ins.forEach(i=>i.onmidimessage=onMsg);setStat(ins.length?'on':'',ins.length?'Verbonden: '+ins.map(i=>i.name).join(', '):'Geen MIDI-apparaat. Sluit de piano aan met USB.')};
+    scan();acc.onstatechange=scan;
+  }catch(e){setStat('err','Geen MIDI-toegang');warn(location.protocol==='file:'?'De browser weigerde MIDI-toegang. Klik links in de adresbalk op het pictogram voor site-instellingen, zet MIDI-apparaten op Toestaan en herlaad.':'Deze omgeving blokkeert MIDI. Download <b>fp10-meespelen.html</b> en open het in Chrome of Edge. Het toetsenbord en de demo werken hier wel.')}
+}
+
+// ---------- bediening ----------
+const KM={};'zsxdcvgbhnjm'.split('').forEach((k,i)=>KM[k]=48+i);'q2w3er5t6y7ui'.split('').forEach((k,i)=>KM[k]=60+i);
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.target.matches('input,select'))return;const n=KM[e.key.toLowerCase()];if(n)noteOn(n,55+Math.floor(Math.random()*50),e.timeStamp)});
+addEventListener('keyup',e=>{const n=KM[e.key.toLowerCase()];if(n)noteOff(n)});
+function readFile(f){if(!f)return;const r=new FileReader();const mxl=/\.mxl$/i.test(f.name);
+  r.onload=()=>loadScore(r.result,f.name);if(mxl)r.readAsBinaryString(f);else r.readAsText(f)}
+$('file').onchange=e=>readFile(e.target.files[0]);
+const sh=$('sheet');
+addEventListener('dragover',e=>{e.preventDefault();sh.classList.add('drag')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)sh.classList.remove('drag')});
+addEventListener('drop',e=>{e.preventDefault();sh.classList.remove('drag');readFile(e.dataTransfer.files[0])});
+$('ex').onclick=()=>loadScore($('demo-xml').textContent.trim(),'oefenstuk');
+$('restart').onclick=()=>startAt(0);
+$('ovtb').onclick=e=>{const b=e.target.closest('button[data-m]');if(b)startAt(+b.dataset.m)};
+const ro2=new ResizeObserver(()=>{if(finished&&osmd)setTimeout(()=>shadeMeasures(measStats()),400)});ro2.observe($('osmd'));
+// dynamiek-instellingen
+$('dyntab').innerHTML=DYN.map(d=>`<label><i>${d}</i><input type="number" min="1" max="127" data-d="${d}" value="${dynV[d]}"></label>`).join('');
+$('dyntab').oninput=e=>{const d=e.target.dataset.d;if(d&&+e.target.value>0){dynV[d]=+e.target.value;try{localStorage.setItem('fp10dyn',JSON.stringify(dynV))}catch(x){}drawKb()}};
+$('dm').oninput=drawKb;
+$('skip').onclick=()=>{if(!osmd||finished)return;osmd.cursor.next();readStep()};
+$('auto').onclick=()=>{
+  if(!osmd||finished||!exp.length){const r=[48,53,55][Math.floor(Math.random()*3)];[0,4,7].forEach((i,k)=>setTimeout(()=>{fp10.noteOn(r+12+i,70+Math.round(Math.random()*30)-(k===2?25:0),performance.now());setTimeout(()=>fp10.noteOff(r+12+i),250)},k*6));return}
+  const t0=performance.now();exp.slice().forEach((e,k)=>{const v=Math.max(1,Math.min(127,Math.round(80+(Math.random()-.5)*24-(e.f===5&&Math.random()<.5?25:0))));
+    setTimeout(()=>{fp10.noteOn(e.n,v,t0+k*5);setTimeout(()=>fp10.noteOff(e.n),250)},k*5)})};
+$('copy').onclick=async()=>{const csv='stap,noot,hand,vinger,gegokt,velocity,afwijking,ms_na_eerste,waarschuwing\n'+log.map(l=>[l.step,nn(l.n),l.hand,l.f||'',l.guess?1:0,l.v,l.dev??'',l.dt,l.bad?1:0].join(',')).join('\n');
+  try{await navigator.clipboard.writeText(csv);$('msg').textContent=log.length+' noten gekopieerd.'}catch(e){$('msg').textContent='Kopiëren geweigerd door de browser.'}};
+$('range').onchange=drawKb;$('mg').oninput=()=>{renderFingers();drawKb()};$('who').onchange=drawKb;
+const ro=new ResizeObserver(drawKb);ro.observe(svg);
+renderFingers();drawKb();connect();
+}
+</script>
+</body>
+</html>

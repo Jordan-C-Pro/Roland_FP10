@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FP-10 aanslagmeter</title>
+<meta name="claude:search" content="Een live aanslagmeter voor een digitale piano via MIDI: boven een klavier van 88 toetsen staat per ingedrukte toets een balk met de velocity. Per akkoord toont de pagina hoe gelijk de vingers aanslaan (verschil in velocity) en hoe gelijktijdig (tijdsverschil in milliseconden), met een geschiedenis van eerdere akkoorden. Lijkt op een velocity-monitor of MIDI-analyzer voor pianostudie.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rustig studio-instrument, precies, geen franje
+   IDEA: een meetinstrument dat bovenop het klavier staat, zoals een VU-meter boven elke toets
+   PICTURE: het klavier zelf met velocity-balken die uit de toetsen omhoog komen
+   COLOUR and TYPE: ebbenzwart en ivoor, één rood van pianovilt als accent; Inter Tight cijfers
+   LAYOUT: klavier bovenaan over de volle breedte, daaronder het akkoord groot, daarna geschiedenis */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f11);--ink:light-dark(#16161a,#f1f0ec);--mut:light-dark(#62626b,#a3a2a8);--line:light-dark(#e3e2e6,#2a2a30);--panel:light-dark(#f4f4f6,#18181c);--felt:light-dark(#c4122f,#ff5566);--ivory:light-dark(#ffffff,#ecebe6);--ebony:light-dark(#1a1a1d,#050506);--ok:light-dark(#1f6f4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Inter Tight",Inter,sans-serif}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:22px;margin:0 0 12px;font-weight:700}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.status{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}
+.dot.on{background:var(--ok)}.dot.err{background:var(--felt)}
+.note{font-size:14px;color:var(--mut);margin:6px 0 0}
+.warn{background:var(--panel);border-left:3px solid var(--felt);padding:12px 16px;margin-top:14px;font-size:15px;display:none}
+.fig{position:relative;height:clamp(240px,34vw,380px);margin-top:18px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:14px;font-size:14px}
+label{display:flex;gap:8px;align-items:center}
+select,input[type=number]{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+input[type=number]{width:5.5em}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.pri{background:var(--felt);border-color:var(--felt);color:#fff}
+:focus-visible{outline:3px solid var(--felt);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
+.k{border-top:1px solid var(--line);padding-top:8px}
+.k b{display:block;font-family:"Inter Tight";font-size:clamp(34px,5vw,48px);line-height:1;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k span{font-size:14px;color:var(--mut)}
+.verdict{font-size:17px;margin:18px 0 0;padding:12px 16px;background:var(--panel);border-radius:8px}
+.rows{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:3.2em minmax(0,1fr) 2.6em 4.6em;gap:10px;align-items:center;font-variant-numeric:tabular-nums;font-size:15px}
+.track{position:relative;height:22px;background:var(--panel);border-radius:4px}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--felt);border-radius:4px}
+.mean{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.num{text-align:right;white-space:nowrap}
+.dim{color:var(--mut)}
+.empty{color:var(--mut);padding:18px 0}
+.hfig{position:relative;height:200px;margin:8px 0 18px}.hfig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mut);font-size:13px}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+.sum{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:15px;margin-bottom:6px}
+details{margin-top:24px;font-size:15px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(max-width:600px){.row{grid-template-columns:2.8em minmax(0,1fr) 2.4em 4.2em;font-size:14px}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+  <div class="top">
+    <div><h1>Hoe hard en hoe gelijk sla je aan?</h1>
+    <p class="note">Speel een akkoord op je piano. Elke balk is de aanslag (velocity, 0 tot 127) van één toets.</p></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="stat">MIDI wordt gezocht…</span></div>
+  </div>
+  <div class="warn" id="warn"></div>
+  <div class="fig" id="kbfig"><svg id="kb" role="img" aria-label="Klavier met velocity per toets"></svg></div>
+  <div class="ctl">
+    <label>Bereik <select id="range"><option value="21-108">Volledig, A0 tot C8</option><option value="36-96">C2 tot C7</option><option value="48-84">C3 tot C6</option></select></label>
+    <label>Akkoordvenster <input type="number" id="win" min="10" max="300" step="5" value="60"> ms</label>
+    <label>Gelijk als verschil ≤ <input type="number" id="tv" min="1" max="127" value="10"></label>
+    <label>en ≤ <input type="number" id="tt" min="1" max="200" value="15"> ms</label>
+    <button id="demo" type="button">Demo-akkoord</button>
+  </div>
+  <p class="note">Geen piano bij de hand? Gebruik de toetsen A W S E D F T G Y H U J K van je toetsenbord (C4 tot C5), of de demoknop.</p>
+</div></header>
+
+<main class="band"><div class="wrap grid">
+  <section>
+    <h2 id="chname">Laatste akkoord</h2>
+    <div class="figs">
+      <div class="k"><b id="fv">–</b><span>verschil in velocity (hardste min zachtste)</span></div>
+      <div class="k"><b id="ft">–</b><span>tijdsverschil eerste tot laatste noot</span></div>
+      <div class="k"><b id="fm">–</b><span>gemiddelde velocity</span></div>
+      <div class="k"><b id="fs">–</b><span>standaarddeviatie velocity</span></div>
+    </div>
+    <p class="verdict" id="verdict">Speel twee of meer noten tegelijk om te beginnen.</p>
+  </section>
+  <section>
+    <h2>Per noot, laag naar hoog</h2>
+    <div class="rows" id="rows"><div class="empty">Nog geen akkoord.</div></div>
+    <p class="note">Zwarte streep: gemiddelde van het akkoord. Rechts: hoeveel ms na de eerste noot deze toets binnenkwam.</p>
+  </section>
+</div></main>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Geschiedenis</h2>
+  <div class="sum" id="sum"></div>
+  <div class="hfig" id="hfig"><svg id="hist" role="img" aria-label="Verloop van velocity- en tijdsverschil per akkoord"></svg></div>
+  <div class="ctl" style="margin:0 0 12px"><button id="copy" type="button">Kopieer als CSV</button><button id="clear" type="button">Wis geschiedenis</button><span id="msg" class="dim"></span></div>
+  <div class="scroll"><table><thead><tr><th>Tijd</th><th>Akkoord</th><th>Noten</th><th>Gem. vel.</th><th>Verschil</th><th>Tijdsverschil</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <details><summary>Hoe het meet</summary>
+  <p>De piano stuurt bij elke toets een MIDI note-on met een velocity van 0 tot 127. Noten die binnen het akkoordvenster (standaard 60 ms) na de eerste noot binnenkomen, horen bij hetzelfde akkoord. Het tijdsverschil is het verschil tussen de eerste en de laatste note-on, gemeten met de tijdstempels van de browser. USB-MIDI voegt ongeveer een milliseconde onzekerheid toe, dus verschillen onder 3 ms zijn ruis.</p>
+  <p>De velocity hangt ook af van de instelling Key Touch op je piano (Fixed, Super Light, Light, Medium, Heavy, Super Heavy). Vergelijk metingen alleen met dezelfde instelling. De standaardgrenzen voor "gelijk" (10 velocity, 15 ms) zijn een eerste gok; pas ze aan als je weet wat voor jou haalbaar is.</p>
+  </details>
+</div></section>
+
+<script>
+{
+const NM=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const WH=[0,2,4,5,7,9,11];
+const nn=m=>NM[m%12]+(Math.floor(m/12)-1);
+const $=id=>document.getElementById(id);
+const svg=$('kb'),hs=$('hist');
+const held=new Map();      // note -> velocity
+let cur=null;              // current chord {t0,notes:[{n,v,t}],timer}
+let last=null;
+let hist=[];
+try{hist=JSON.parse(localStorage.getItem('fp10hist')||'[]')}catch(e){hist=[]}
+const save=()=>{try{localStorage.setItem('fp10hist',JSON.stringify(hist.slice(-200)))}catch(e){}};
+const num=(id,d)=>{const v=+$(id).value;return v>0?v:d};
+if(innerWidth<700)$('range').value='48-84';else if(innerWidth<1000)$('range').value='36-96';
+
+const QUAL=[['',[0,4,7]],['m',[0,3,7]],['dim',[0,3,6]],['aug',[0,4,8]],['sus2',[0,2,7]],['sus4',[0,5,7]],['7',[0,4,7,10]],['maj7',[0,4,7,11]],['m7',[0,3,7,10]],['m7b5',[0,3,6,10]],['6',[0,4,7,9]],['m6',[0,3,7,9]],['5',[0,7]]];
+function chordName(notes){
+  if(notes.length<2)return notes.length?nn(notes[0].n):'';
+  const ns=notes.map(x=>x.n).sort((a,b)=>a-b),bass=ns[0]%12;
+  const pcs=[...new Set(ns.map(n=>n%12))];
+  if(pcs.length===1)return NM[bass]+' octaaf';
+  if(pcs.length===2&&notes.length===2){const iv=(ns[1]-ns[0]);const I=['unisono','kl. secunde','gr. secunde','kl. terts','gr. terts','kwart','tritonus','kwint','kl. sext','gr. sext','kl. septiem','gr. septiem','octaaf'];return nn(ns[0])+' + '+nn(ns[1])+' ('+(I[iv]||iv+' halve tonen')+')'}
+  for(const [q,iv] of QUAL)for(const r of pcs){const set=iv.map(i=>(r+i)%12);if(set.length===pcs.length&&set.every(p=>pcs.includes(p)))return NM[r]+q+(r!==bass?'/'+NM[bass]:'')}
+  return pcs.map(p=>NM[p]).join(' ');
+}
+const stats=c=>{const v=c.notes.map(x=>x.v),t=c.notes.map(x=>x.t);const m=v.reduce((a,b)=>a+b,0)/v.length;return{m,sd:Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length),dv:Math.max(...v)-Math.min(...v),dt:Math.max(...t)-Math.min(...t)}};
+
+function drawKb(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const [lo,hi]=$('range').value.split('-').map(Number);
+  const whites=[];for(let m=lo;m<=hi;m++)if(WH.includes(m%12))whites.push(m);
+  const ww=W/whites.length,kh=Math.min(H*.42,ww*6.2),ky=H-kh,bh=ky-22,bw=ww*.62;
+  const xOf=m=>{if(WH.includes(m%12))return whites.indexOf(m)*ww+ww/2;return whites.indexOf(m+1)*ww};
+  const show=new Map(last?last.notes.map(x=>[x.n,x.v]):[]);
+  for(const [n,v] of held)if(!show.has(n))show.set(n,v);
+  let s='';
+  for(let i=1;i<=4;i++){const y=ky-bh*i/4;s+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="2 4"/>`}
+  s+=`<text x="2" y="${ky-bh+12}" font-size="11" style="fill:var(--mut)">127</text><text x="2" y="${ky-bh/2+12}" font-size="11" style="fill:var(--mut)">64</text>`;
+  for(const [i,m] of whites.entries()){const on=held.has(m);s+=`<rect x="${i*ww+.5}" y="${ky}" width="${ww-1}" height="${kh}" rx="2" style="fill:${on?'var(--felt)':'var(--ivory)'};stroke:var(--line)"/>`;if(m%12===0&&ww>9)s+=`<text x="${i*ww+ww/2}" y="${H-6}" font-size="${Math.min(11,ww*.55)}" text-anchor="middle" style="fill:${on?'#fff':'var(--mut)'}">C${m/12-1}</text>`}
+  for(let m=lo;m<=hi;m++)if(!WH.includes(m%12)){const x=xOf(m),bk=ww*.6;s+=`<rect x="${x-bk/2}" y="${ky}" width="${bk}" height="${kh*.62}" rx="2" style="fill:${held.has(m)?'var(--felt)':'var(--ebony)'}"/>`}
+  for(const [n,v] of show){if(n<lo||n>hi)continue;const x=xOf(n),h=Math.max(2,bh*v/127);
+    s+=`<rect x="${x-bw/2}" y="${ky-4-h}" width="${bw}" height="${h}" rx="2" style="fill:var(--felt)" fill-opacity="${(.35+.65*v/127).toFixed(2)}"/>`;
+    if(ww>11)s+=`<text x="${x}" y="${ky-8-h}" font-size="${Math.min(13,ww*.75)}" text-anchor="middle" font-weight="600" style="fill:var(--ink)">${v}</text>`}
+  svg.innerHTML=s;
+}
+
+function renderChord(){
+  if(!last){return}
+  const c=last,s=stats(c),multi=c.notes.length>1;
+  $('chname').textContent=multi?'Akkoord: '+chordName(c.notes):'Losse noot: '+nn(c.notes[0].n);
+  $('fv').textContent=multi?s.dv:'–';
+  $('ft').textContent=multi?s.dt.toFixed(1)+' ms':'–';
+  $('fm').textContent=Math.round(s.m);
+  $('fs').textContent=multi?s.sd.toFixed(1):'–';
+  const ns=[...c.notes].sort((a,b)=>a.n-b.n);
+  $('rows').innerHTML=ns.map(x=>`<div class="row"><span>${nn(x.n)}</span><div class="track"><div class="fill" style="width:${(x.v/127*100).toFixed(1)}%;opacity:${(.4+.6*x.v/127).toFixed(2)}"></div><div class="mean" style="left:${(s.m/127*100).toFixed(1)}%"></div></div><span class="num">${x.v}</span><span class="num dim">+${(x.t-c.t0).toFixed(0)} ms</span></div>`).join('');
+  if(!multi){$('verdict').textContent='Losse noot. Speel twee of meer noten tegelijk voor een vergelijking.';return}
+  const tv=num('tv',10),tt=num('tt',15);
+  const weak=ns.reduce((a,b)=>b.v<a.v?b:a),strong=ns.reduce((a,b)=>b.v>a.v?b:a);
+  const first=c.notes[0],lastN=c.notes[c.notes.length-1];
+  const okV=s.dv<=tv,okT=s.dt<=tt;
+  $('verdict').textContent=(okV&&okT?'Mooi gelijk, zowel in kracht als in timing. ':'')+
+    (okV?'':`Niet even hard: ${nn(strong.n)} (${strong.v}) is ${strong.v-weak.v} harder dan ${nn(weak.n)} (${weak.v}). `)+
+    (okT?'':`Niet tegelijk: ${nn(first.n)} kwam eerst, ${nn(lastN.n)} ${s.dt.toFixed(0)} ms later.`);
+}
+
+function renderHist(){
+  const H=hist.filter(h=>h.k>1);
+  $('tb').innerHTML=H.slice(-40).reverse().map(h=>`<tr><td>${new Date(h.at).toLocaleTimeString('nl-NL')}</td><td>${h.name.replace(/[<>&]/g,'')}</td><td>${h.k}</td><td>${h.m}</td><td>${h.dv}</td><td>${h.dt} ms</td></tr>`).join('')||'<tr><td colspan="6" class="dim">Nog geen akkoorden.</td></tr>';
+  if(H.length){const avg=f=>H.reduce((a,h)=>a+h[f],0)/H.length;const r=H.slice(-10);const ra=f=>r.reduce((a,h)=>a+h[f],0)/r.length;
+    $('sum').innerHTML=`<span><b>${H.length}</b> akkoorden</span><span>gem. verschil <b>${avg('dv').toFixed(1)}</b> (laatste 10: ${ra('dv').toFixed(1)})</span><span>gem. tijdsverschil <b>${avg('dt').toFixed(1)} ms</b> (laatste 10: ${ra('dt').toFixed(1)} ms)</span>`}else $('sum').textContent='';
+  drawHist();
+}
+function drawHist(){
+  const W=hs.clientWidth,Ht=hs.clientHeight;if(!W)return;
+  const H=hist.filter(h=>h.k>1).slice(-40);
+  if(!H.length){hs.innerHTML=`<text x="${W/2}" y="${Ht/2}" text-anchor="middle" font-size="14" style="fill:var(--mut)">Hier verschijnt het verloop per akkoord</text>`;return}
+  const ph=(Ht-36)/2,n=40,bw=W/n,mv=Math.max(30,...H.map(h=>h.dv)),mt=Math.max(30,...H.map(h=>h.dt));
+  let s=`<text x="0" y="12" font-size="12" style="fill:var(--mut)">Verschil in velocity (max ${mv})</text><text x="0" y="${ph+30}" font-size="12" style="fill:var(--mut)">Tijdsverschil in ms (max ${Math.round(mt)})</text>`;
+  const tv=num('tv',10),tt=num('tt',15);
+  s+=`<line x1="0" x2="${W}" y1="${18+ph-ph*tv/mv}" y2="${18+ph-ph*tv/mv}" stroke="var(--ok)" stroke-dasharray="4 3"/>`;
+  s+=`<line x1="0" x2="${W}" y1="${Ht-ph*tt/mt}" y2="${Ht-ph*tt/mt}" stroke="var(--ok)" stroke-dasharray="4 3"/>`;
+  H.forEach((h,i)=>{const x=i*bw+bw*.15,w=bw*.7,a=ph*h.dv/mv,b=ph*h.dt/mt;
+    s+=`<rect x="${x}" y="${18+ph-a}" width="${w}" height="${Math.max(1,a)}" style="fill:${h.dv<=tv?'var(--mut)':'var(--felt)'}"/>`;
+    s+=`<rect x="${x}" y="${Ht-b}" width="${w}" height="${Math.max(1,b)}" style="fill:${h.dt<=tt?'var(--mut)':'var(--felt)'}"/>`});
+  hs.innerHTML=s;
+}
+
+function finish(){
+  if(!cur)return;clearTimeout(cur.timer);last=cur;cur=null;
+  const s=stats(last);
+  hist.push({at:Date.now(),name:chordName(last.notes),k:last.notes.length,m:Math.round(s.m),dv:s.dv,dt:+s.dt.toFixed(1),notes:last.notes.map(x=>nn(x.n)+':'+x.v+'@'+(x.t-last.t0).toFixed(1)).join(' ')});
+  if(hist.length>200)hist=hist.slice(-200);
+  save();renderChord();renderHist();drawKb();
+}
+function noteOn(n,v,t){
+  held.set(n,v);
+  const w=num('win',60);
+  if(!cur||t-cur.t0>w){finish();cur={t0:t,notes:[],timer:setTimeout(finish,w+5)}}
+  const ex=cur.notes.find(x=>x.n===n);if(!ex)cur.notes.push({n,v,t});
+  last=cur;renderChord();drawKb();
+}
+function noteOff(n){held.delete(n);drawKb()}
+
+function onMsg(e){
+  const [st,d1,d2]=e.data,cmd=st&0xf0,t=e.timeStamp||performance.now();
+  if(cmd===0x90&&d2>0)noteOn(d1,d2,t);else if(cmd===0x80||(cmd===0x90&&d2===0))noteOff(d1);
+}
+function setStat(cls,txt){$('dot').className='dot '+cls;$('stat').textContent=txt}
+function warn(html){$('warn').style.display='block';$('warn').innerHTML=html}
+async function connect(){
+  if(!navigator.requestMIDIAccess){setStat('err','Deze browser ondersteunt geen Web MIDI');warn('Open deze pagina in <b>Chrome</b> of <b>Edge</b> op je computer. Safari en Firefox op iPhone ondersteunen geen Web MIDI. De demo werkt wel.');return}
+  try{
+    const acc=await navigator.requestMIDIAccess({sysex:false});
+    const scan=()=>{const ins=[...acc.inputs.values()];ins.forEach(i=>i.onmidimessage=onMsg);
+      if(ins.length)setStat('on','Verbonden: '+ins.map(i=>i.name).join(', '));else setStat('','Geen MIDI-apparaat gevonden. Sluit de piano aan met USB en zet hem aan.')};
+    scan();acc.onstatechange=scan;
+  }catch(err){setStat('err','Geen MIDI-toegang');if(location.protocol==='file:'||!/claude/.test(location.hostname+document.referrer))warn('De browser weigerde MIDI-toegang. Klik links in de adresbalk op het pictogram met de site-instellingen, zet MIDI-apparaten op Toestaan en herlaad de pagina.');else warn('Deze omgeving blokkeert MIDI-toegang. Download het bestand <b>fp10-aanslag.html</b> en open het in Chrome of Edge (dubbelklikken of naar het venster slepen), en klik op Toestaan als de browser om MIDI-toegang vraagt. De demo en je toetsenbord werken hier wel.')}
+}
+
+// Toetsenbord en demo
+const KM={a:60,w:61,s:62,e:63,d:64,f:65,t:66,g:67,y:68,h:69,u:70,j:71,k:72};
+addEventListener('keydown',e=>{if(e.repeat||e.target.matches('input,select'))return;const n=KM[e.key.toLowerCase()];if(n)noteOn(n,55+Math.floor(Math.random()*50),e.timeStamp)});
+addEventListener('keyup',e=>{const n=KM[e.key.toLowerCase()];if(n)noteOff(n)});
+$('demo').onclick=()=>{const roots=[48,53,55,57,50],r=roots[Math.floor(Math.random()*roots.length)],q=Math.random()<.5?[0,4,7,12]:[0,3,7,12];
+  const base=60+Math.random()*40,t0=performance.now();
+  q.forEach((iv,i)=>{const d=Math.random()*(Math.random()<.4?35:8);setTimeout(()=>{noteOn(r+iv,Math.max(1,Math.min(127,Math.round(base+(Math.random()-.5)*28-(i===3?10:0)))),t0+d)},d);setTimeout(()=>noteOff(r+iv),400)})};
+$('range').onchange=drawKb;
+['tv','tt'].forEach(id=>$(id).oninput=()=>{renderChord();drawHist()});
+$('clear').onclick=()=>{hist=[];save();renderHist();$('msg').textContent='Gewist.'};
+$('copy').onclick=async()=>{const csv='tijd,akkoord,noten,gem_velocity,verschil,tijdsverschil_ms,details\n'+hist.map(h=>[new Date(h.at).toISOString(),h.name,h.k,h.m,h.dv,h.dt,h.notes].map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
+  try{await navigator.clipboard.writeText(csv);$('msg').textContent=hist.length+' rijen gekopieerd.'}catch(e){$('msg').textContent='Kopiëren werd geweigerd door de browser.'}};
+
+const ro=new ResizeObserver(()=>{drawKb();drawHist()});ro.observe(svg);ro.observe(hs);
+renderHist();drawKb();connect();
+}
+</script>
+</body>
+</html>

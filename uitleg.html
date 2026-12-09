@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uitleg FP-10 tools</title>
+<meta name="claude:search" content="Handleiding voor twee pianotools die via MIDI meten hoe hard en hoe gelijk je aanslaat: een aanslagmeter en een meespeelpagina met bladmuziek. Legt uit hoe je de piano aansluit, wat de kleuren, balken en zones betekenen, hoe vingers en dynamiek worden bepaald, welke instellingen er zijn en wat de tools niet kunnen. Lijkt op een gebruikershandleiding of README.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rustige handleiding, duidelijk, voor iemand die zelf gaat oefenen
+   IDEA: het boekje dat bij een instrument zit: één groot schema van het scherm, dan korte hoofdstukken
+   PICTURE: een getekend klavier met balken, groene doelzone en dynamiekkader, met labels erop
+   COLOUR and TYPE: ivoor en ebben, rood van pianovilt, groen voor goed; Inter Tight koppen
+   LAYOUT: titel, schema over volle breedte, rij sectielinks, dan hoofdstukken in één kolom */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f11);--ink:light-dark(#16161a,#f1f0ec);--mut:light-dark(#5e5e67,#a3a2a8);--line:light-dark(#e1e0e5,#2a2a30);--panel:light-dark(#f4f4f6,#18181c);--felt:light-dark(#c4122f,#ff5566);--ok:light-dark(#1d7a4e,#5fd39a);--ivory:light-dark(#ffffff,#ecebe6);--ebony:light-dark(#1a1a1d,#050506);--exp:#f2c94c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(30px,4.4vw,46px);margin:0 0 10px}
+h2{font-size:26px;margin:0 0 12px}
+h3{font-size:18px;margin:22px 0 6px}
+.band{padding:clamp(24px,3.4vw,52px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+.lead{font-size:18px;max-width:66ch;margin:0}
+.fig{position:relative;height:clamp(260px,36vw,380px);margin-top:22px;background:var(--panel);border-radius:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:6px 18px;white-space:nowrap;padding:12px max(5vw,16px);border-block:1px solid var(--line);font-size:15px}
+nav a{color:var(--ink);text-decoration:none;padding:10px 0;flex:none}nav a:hover{color:var(--felt)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2;justify-content:center}}
+html{scroll-padding-top:72px}
+section{border-bottom:1px solid var(--line)}
+p,li{max-width:68ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:10px;padding:18px 20px}
+.card h3{margin-top:0}
+.card a{color:var(--felt);font-weight:600}
+ol li,ul li{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.small{font-size:14px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Zien hoe hard en hoe gelijk je aanslaat</h1>
+  <p class="lead">Twee pagina's die de MIDI van je Roland FP-10 lezen. Ze laten per toets en per vinger zien hoe hard je aanslaat, of je akkoorden tegelijk klinken en of je de juiste noten uit de bladmuziek speelt. Alles draait in je browser. Je hoeft niets te installeren.</p>
+  <div class="fig"><svg id="pic" role="img" aria-label="Schema van het klavier met velocity-balken, groene doelzone en dynamiekkader"></svg></div>
+</div></header>
+<nav class="scroll" aria-label="Hoofdstukken">
+  <a href="#starten">Starten</a><a href="#tools">De twee pagina's</a><a href="#scherm">Het scherm lezen</a><a href="#vingers">Vingers</a><a href="#dynamiek">Dynamiek</a><a href="#overzicht">Overzicht</a><a href="#instellingen">Instellingen</a><a href="#grenzen">Wat het niet kan</a>
+</nav>
+
+<section class="band" id="starten"><div class="wrap">
+  <h2>Starten</h2>
+  <ol>
+    <li>Sluit de FP-10 met een USB-kabel (USB-B, de "printerkabel") aan op je computer en zet hem aan.</li>
+    <li>Open <b>fp10-aanslag.html</b> of <b>fp10-meespelen.html</b> in <b>Chrome</b> of <b>Edge</b>. Dubbelklik het bestand of sleep het naar een browservenster.</li>
+    <li>Vraagt de browser om toegang tot MIDI-apparaten, klik dan op Toestaan. Rechtsboven staat daarna "Verbonden: FP-10" met een groene stip.</li>
+    <li>Kies op de piano steeds dezelfde Key Touch-stand (bijvoorbeeld Medium). Bij een andere stand geeft dezelfde aanslag een andere velocity, en kun je metingen niet meer vergelijken.</li>
+  </ol>
+  <p class="small">Safari, Firefox en iPhone ondersteunen geen Web MIDI. In de online versie op claude.ai is MIDI waarschijnlijk geblokkeerd. Gebruik daarom het gedownloade bestand. Zonder piano kun je testen met de demoknop of met je computertoetsenbord.</p>
+</div></section>
+
+<section class="band" id="tools"><div class="wrap">
+  <h2>De twee pagina's</h2>
+  <div class="two">
+    <div class="card"><h3>Aanslagmeter</h3><p>Om vrij te spelen. Je speelt een akkoord en ziet per toets de velocity, het verschil tussen je hardste en je zachtste noot en hoeveel milliseconden er zit tussen de eerste en de laatste noot. Je krijgt de akkoordnaam en een geschiedenis met grafiek, en je kunt alles als CSV kopiëren.</p><p>Bestand: fp10-aanslag.html</p></div>
+    <div class="card"><h3>Meespelen met bladmuziek</h3><p>Je sleept een MusicXML-bestand op het vel. De pagina wacht tot je de juiste noten speelt, en weet via de vingerzetting welke vinger welke toets aanslaat. Je krijgt een pinkwaarschuwing, de dynamiek uit de partituur en een overzicht per maat.</p><p>Bestand: fp10-meespelen.html</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="scherm"><div class="wrap">
+  <h2>Het scherm lezen</h2>
+  <table class="stack"><thead><tr><th>Wat je ziet</th><th>Betekenis</th></tr></thead><tbody>
+    <tr><td><span class="sw" style="background:var(--exp)"></span>Gele toets met cijfer</td><td>Deze noot moet je nu spelen. Het cijfer is de vinger (1 = duim, 5 = pink).</td></tr>
+    <tr><td><span class="sw" style="background:var(--ok)"></span>Groene balk</td><td>De velocity van die toets (0 tot 127). Hij valt binnen je doelzone.</td></tr>
+    <tr><td><span class="sw" style="background:var(--felt)"></span>Rode balk</td><td>Buiten de doelzone. Dat is standaard alleen voor de pink ingesteld, maar het kan ook voor alle vingers.</td></tr>
+    <tr><td><span class="sw" style="background:var(--ok);opacity:.3"></span>Groene band</td><td>Je doelzone per hand: het gemiddelde van je andere vingers, plus of min de marge. De stippellijn is het gemiddelde.</td></tr>
+    <tr><td><span class="sw" style="border:1.5px dashed var(--ink)"></span>Gestippeld kader met "mf"</td><td>Het gemiddelde van elke hand moet binnen dit kader vallen. Het komt uit het dynamiekteken in de partituur.</td></tr>
+    <tr><td>Groene of rode noot in de bladmuziek</td><td>Goed gespeeld, of goed gespeeld maar met een aanslag buiten de marge.</td></tr>
+    <tr><td>Rode balk boven het klavier</td><td>Een waarschuwing over de stap die je net speelde: pink te zacht of te hard, niet tegelijk, of dynamiek niet gehaald.</td></tr>
+    <tr><td>Toets flitst rood</td><td>Een verkeerde noot. Die telt als fout.</td></tr>
+  </tbody></table>
+</div></section>
+
+<section class="band" id="vingers"><div class="wrap">
+  <h2>Hoe hij weet welke vinger het is</h2>
+  <p>MIDI stuurt alleen welke toets je indrukt en hoe hard, niet met welke vinger. De meespeelpagina koppelt elke noot daarom aan de vingerzetting die in de MusicXML staat. Notenbalk 1 geldt als je rechterhand en notenbalk 2 als je linkerhand. De pagina neemt dus aan dat je de vingerzetting uit de partituur volgt.</p>
+  <p>Staat er geen vingerzetting in, dan gokt hij. In de rechterhand is de hoogste noot van een akkoord de pink en de laagste de duim. In de linkerhand is het andersom. Gegokte vingers staan schuin gedrukt. Vingerzettingen voeg je toe in MuseScore: selecteer een noot en kies een vingerzetting in het Palet. Exporteer daarna via Bestand, Exporteren, MusicXML.</p>
+  <h3>Wanneer krijg je een pinkwaarschuwing?</h3>
+  <p>In een akkoord vergelijkt de pagina je pink met het gemiddelde van de andere vingers van dezelfde hand. Speel je losse noten, dan vergelijkt hij met je laatste noten van die hand. Is het verschil groter dan de marge (standaard 15), dan wordt het balkje rood en krijg je een melding, zoals "pink rechts (G4) is 31 te zacht".</p>
+  <h3>Tegelijk of niet</h3>
+  <p>Noten die binnen het akkoordvenster (standaard 40 ms) binnenkomen, tellen als gelijktijdig. De volgorde maakt niet uit. Komt een noot later, dan krijg je de melding "niet tegelijk", maar dat telt nooit als fout. USB-MIDI zelf heeft ongeveer 1 ms speling, dus verschillen onder 3 ms zijn ruis.</p>
+</div></section>
+
+<section class="band" id="dynamiek"><div class="wrap">
+  <h2>Dynamiek</h2>
+  <p>Staat er pp, p, mp, mf, f of ff in de partituur, dan geldt die markering voor de noten erna, tot er een nieuwe staat. Het gemiddelde van elke hand moet binnen de dynamiekmarge rond de doelwaarde vallen. Crescendo- en decrescendotekens worden nog niet gebruikt.</p>
+  <table><thead><tr><th>Markering</th><th>Doel (velocity)</th><th>Betekenis</th></tr></thead><tbody>
+    <tr><td><i>ppp</i></td><td class="n">20</td><td>zo zacht mogelijk</td></tr>
+    <tr><td><i>pp</i></td><td class="n">32</td><td>zeer zacht</td></tr>
+    <tr><td><i>p</i></td><td class="n">45</td><td>zacht</td></tr>
+    <tr><td><i>mp</i></td><td class="n">60</td><td>half zacht</td></tr>
+    <tr><td><i>mf</i></td><td class="n">75</td><td>half luid</td></tr>
+    <tr><td><i>f</i></td><td class="n">90</td><td>luid</td></tr>
+    <tr><td><i>ff</i></td><td class="n">105</td><td>zeer luid</td></tr>
+    <tr><td><i>fff</i></td><td class="n">118</td><td>zo luid mogelijk</td></tr>
+  </tbody></table>
+  <p class="small">Deze waarden zijn een eerste schatting. Pas ze aan onder "Hoe het werkt" op de meespeelpagina. Je browser onthoudt ze. Zo stel je ze af: speel een paar akkoorden die voor jou mf voelen, kijk naar je gemiddelde velocity en vul die in.</p>
+</div></section>
+
+<section class="band" id="overzicht"><div class="wrap">
+  <h2>Overzicht na het spelen</h2>
+  <p>Aan het einde van het stuk krijg je per maat:</p>
+  <ul>
+    <li>de akkoorden in die maat,</li>
+    <li>het aantal foute noten, pinkwaarschuwingen, keren niet tegelijk en dynamiek niet gehaald,</li>
+    <li>het gemiddelde tijdsverschil binnen akkoorden.</li>
+  </ul>
+  <p>In de bladmuziek kleuren de maten mee: hoe roder, hoe meer werk. Bovenaan staan de drie maten waar je het meest aan hebt om te oefenen. Met "Oefen vanaf hier" spring je naar die maat en begin je opnieuw te tellen. De tabel "Aanslag per vinger" toont je gemiddelde per vinger voor beide handen. Met "Kopieer noten als CSV" kun je alle noten in Python of Excel analyseren.</p>
+</div></section>
+
+<section class="band" id="instellingen"><div class="wrap">
+  <h2>Instellingen</h2>
+  <table class="stack"><thead><tr><th>Instelling</th><th>Standaard</th><th>Wat het doet</th></tr></thead><tbody>
+    <tr><td>Marge</td><td class="n">15</td><td>Hoeveel velocity een vinger van de rest van de hand mag afwijken.</td></tr>
+    <tr><td>Akkoordvenster</td><td class="n">40 ms</td><td>Binnen dit venster tellen noten als tegelijk.</td></tr>
+    <tr><td>Dynamiekmarge</td><td class="n">15</td><td>Hoeveel velocity het gemiddelde van een hand van het dynamiekdoel mag afwijken.</td></tr>
+    <tr><td>Waarschuw voor</td><td class="n">alleen de pink</td><td>Of je een melding krijgt voor alleen je pink of voor alle vingers.</td></tr>
+    <tr><td>Bereik</td><td class="n">afhankelijk van scherm</td><td>Welk deel van het klavier je ziet.</td></tr>
+  </tbody></table>
+  <h3>Spelen zonder piano</h3>
+  <p>De toetsen Z S X D C V G B H N J M spelen C3 tot B3, en Q 2 W 3 E R 5 T 6 Y 7 U I spelen C4 tot C5. "Speel stap (demo)" speelt de huidige stap met een willekeurige aanslag, en soms met een zwakke pink.</p>
+</div></section>
+
+<section class="band" id="grenzen" style="border:0"><div class="wrap">
+  <h2>Wat het niet kan</h2>
+  <ul>
+    <li><b>Ritme en tempo</b> worden niet gecontroleerd. Je mag zo langzaam spelen als je wilt.</li>
+    <li><b>Welke vinger je echt gebruikt</b> kan MIDI niet zien. De pagina volgt de vingerzetting in de partituur.</li>
+    <li><b>Pedaal</b> wordt genegeerd.</li>
+    <li><b>Herhalingen</b> worden gevolgd zoals de bladmuziek ze uitschrijft. Bij ingewikkelde sprongen (D.S., coda) kan de cursor afwijken.</li>
+    <li><b>Bladmuziek als PDF of foto</b> werkt niet. Je hebt MusicXML nodig, bijvoorbeeld van MuseScore.com of als export uit MuseScore.</li>
+    <li><b>Opslaan</b> gebeurt alleen in je browser. Bewaar metingen via de CSV-knop.</li>
+  </ul>
+</div></section>
+
+<script>
+{
+const s=document.getElementById('pic');
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const nW=Math.max(14,Math.min(22,Math.round(W/44))),ww=W/nW,kh=Math.min(H*.36,ww*5),ky=H-kh-8,bh=ky-56;
+  const yv=v=>ky-4-bh*v/127;const lab=W>520;
+  let o='';
+  // doelzone en dynamiekkader
+  const r=80,m=15,x0=ww*(nW/2-3.5),x1=ww*(nW/2+3.5);
+  o+=`<rect x="${x0}" y="${yv(r+m)}" width="${x1-x0}" height="${yv(r-m)-yv(r+m)}" style="fill:var(--ok)" fill-opacity=".16"/><line x1="${x0}" x2="${x1}" y1="${yv(r)}" y2="${yv(r)}" stroke="var(--ok)" stroke-dasharray="5 3"/>`;
+  o+=`<rect x="${x0-ww*.4}" y="${yv(90)}" width="${x1-x0+ww*.8}" height="${yv(60)-yv(90)}" fill="none" stroke="var(--ink)" stroke-dasharray="3 3" stroke-opacity=".6"/><text x="${x1+ww*.4-4}" y="${yv(90)-6}" font-size="14" font-style="italic" font-weight="700" text-anchor="end" style="fill:var(--ink)">mf</text>`;
+  for(let i=0;i<nW;i++){const hit=[nW/2-3,nW/2-1,nW/2+1,nW/2+3].map(Math.floor).includes(i),want=Math.floor(nW/2+5)===i;
+    o+=`<rect x="${i*ww+.5}" y="${ky}" width="${ww-1}" height="${kh}" rx="2" style="fill:${hit?'var(--ok)':want?'var(--exp)':'var(--ivory)'};stroke:var(--line)"/>`;
+    if(want)o+=`<text x="${i*ww+ww/2}" y="${ky+kh-8}" font-size="13" font-weight="700" text-anchor="middle" fill="#111">3</text>`}
+  for(let i=0;i<nW-1;i++){if([2,6].includes(i%7))continue;o+=`<rect x="${(i+1)*ww-ww*.3}" y="${ky}" width="${ww*.6}" height="${kh*.62}" rx="2" style="fill:var(--ebony)"/>`}
+  const bars=[[Math.floor(nW/2-3),84,0],[Math.floor(nW/2-1),78,0],[Math.floor(nW/2+1),82,0],[Math.floor(nW/2+3),52,1]];
+  for(const [i,v,bad] of bars){const cx=i*ww+ww/2,h=bh*v/127;o+=`<rect x="${cx-ww*.31}" y="${ky-4-h}" width="${ww*.62}" height="${h}" rx="2" style="fill:${bad?'var(--felt)':'var(--ok)'}"/><text x="${cx}" y="${ky-8-h}" font-size="13" font-weight="600" text-anchor="middle" style="fill:var(--ink)">${v}</text>`}
+  if(lab){
+    o+=`<text x="${x0-ww*.6}" y="${yv(r)+4}" font-size="13" text-anchor="end" style="fill:var(--ok)">doelzone (gemiddelde ± marge)</text>`;
+    const pc=Math.floor(nW/2+3)*ww+ww/2;
+    o+=`<text x="${pc+ww*.6}" y="${yv(52)+4}" font-size="13" style="fill:var(--felt)">pink te zacht</text>`;
+    o+=`<text x="${pc+ww*2.6}" y="${ky-10}" font-size="13" style="fill:var(--mut)">geel: volgende noot</text>`;
+  }
+  s.innerHTML=o};
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
+</body>
+</html>
