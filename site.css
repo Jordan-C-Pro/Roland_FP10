@@ -68,3 +68,4 @@ summary{font:500 12px var(--mono)!important;text-transform:lowercase;letter-spac
 .foot{border-top:1px solid var(--ink);margin:40px max(5vw,20px) 0;padding:20px 0 48px;font:400 11px/1.8 var(--mono);color:var(--mut);text-transform:lowercase;letter-spacing:.02em}
 .foot a{color:var(--ink)}
 nav.scroll{background:var(--bg)!important}nav.scroll a{font:400 12px/1 var(--mono)!important;text-transform:lowercase;letter-spacing:.03em;color:var(--mut)!important}nav.scroll a:hover{color:var(--ink)!important}
+#themebtn{border-left:1px solid var(--line);padding-left:18px!important}
